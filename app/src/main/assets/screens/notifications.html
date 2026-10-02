@@ -1,0 +1,50 @@
+<div class="home-container animate-fade-in">
+    <div class="section-title-row" style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <img src="img/logoo.png" alt="logo" style="height: 24px; width: auto;">
+            <h3 style="margin: 0;">مركز التنبيهات</h3>
+        </div>
+        <button id="clear-notifs" style="background: none; border: none; color: #8E8E93; font-size: 13px; cursor: pointer;">مسح الكل</button>
+    </div>
+
+    <!-- قائمة التنبيهات -->
+    <div id="notif-list" class="notif-list-container" style="margin-top: 20px; display: flex; flex-direction: column; gap: 12px;">
+        <!-- سيتم حقن التنبيهات هنا -->
+        <div style="padding: 100px 0; text-align: center; color: #444;">
+            <div data-icon="notifications" style="width: 48px; height: 48px; margin: 0 auto 10px; opacity: 0.2;"></div>
+            <p>لا توجد تنبيهات جديدة</p>
+        </div>
+    </div>
+
+    <div style="height: 100px;"></div>
+</div>
+
+<style>
+    .notif-card {
+        background: #121212;
+        border: 1px solid #1C1C1E;
+        border-radius: 16px;
+        padding: 15px;
+        display: flex;
+        gap: 15px;
+        transition: 0.2s;
+    }
+    .notif-card.unread {
+        border-left: 3px solid #FFB800;
+        background: #161616;
+    }
+    .notif-icon-box {
+        width: 40px; height: 40px;
+        border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+    }
+    .notif-icon-box.up { background: rgba(76, 175, 80, 0.1); color: #4caf50; }
+    .notif-icon-box.down { background: rgba(244, 67, 54, 0.1); color: #f44336; }
+
+    .notif-content { flex: 1; }
+    .notif-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+    .notif-title { color: #fff; font-weight: 700; font-size: 15px; }
+    .notif-time { color: #636366; font-size: 11px; }
+    .notif-body { color: #8E8E93; font-size: 13px; line-height: 1.4; }
+</style>

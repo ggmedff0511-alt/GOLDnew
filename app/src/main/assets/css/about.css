@@ -1,0 +1,40 @@
+/* شاشة عن التطبيق */
+.generic-container {
+    padding: 20px;
+    direction: rtl;
+}
+
+.about-content {
+    text-align: center;
+    margin-top: 40px;
+}
+
+.about-logo img {
+    width: 100px;
+    height: 100px;
+    margin-bottom: 20px;
+}
+
+.about-content h4 {
+    font-size: 20px;
+    color: var(--primary-gold);
+    margin-bottom: 15px;
+}
+
+.about-content p {
+    color: #8E8E93;
+    line-height: 1.6;
+    margin-bottom: 30px;
+}
+
+.contact-info {
+    border-top: 1px solid #1C1C1E;
+    padding-top: 20px;
+    text-align: right;
+}
+
+.contact-item {
+    color: #FFF;
+    font-size: 14px;
+    margin-bottom: 10px;
+}

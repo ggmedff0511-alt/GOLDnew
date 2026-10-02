@@ -1,0 +1,172 @@
+/* الشاشة الرئيسية - سهم الذهب Gold */
+.home-container {
+    padding: 15px;
+    direction: rtl;
+    background-color: #000;
+    color: #ffffff; /* فرض اللون الأبيض للنصوص */
+}
+
+.last-update-row {
+    text-align: center;
+    color: #888;
+    font-size: 11px;
+    margin-bottom: 20px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+
+/* التبويبات - Tabs */
+.tabs-container {
+    display: flex;
+    background: #0A0A0A;
+    border: 1px solid #1A1A1A;
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 25px;
+}
+
+.tab-item {
+    flex: 1;
+    text-align: center;
+    padding: 12px 5px;
+    color: #aaa;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.tab-item.active {
+    background: var(--primary-gold);
+    color: #000 !important;
+}
+
+/* الكارت الرئيسي (Hero Card) */
+.hero-card {
+    background: #121212; /* لون متميز عن الخلفية */
+    border: 1px solid #222;
+    border-radius: 28px;
+    padding: 20px;
+    margin-bottom: 25px;
+    position: relative;
+    overflow: hidden;
+    min-height: 220px;
+}
+
+.hero-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    position: relative;
+    z-index: 2;
+}
+
+.hero-label { color: #888; font-size: 14px; font-weight: 600; }
+.hero-icon { color: var(--primary-gold); font-size: 18px; }
+
+.hero-body {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 5px;
+    position: relative;
+    z-index: 2;
+}
+
+.hero-price-section {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.huge-price {
+    font-size: 58px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1;
+}
+
+.curr-label { color: #555; font-size: 14px; font-weight: 700; }
+
+.hero-change {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 14px;
+    font-weight: 600;
+}
+.hero-change.positive { color: #4caf50; }
+
+.hero-chart {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100px;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.8;
+}
+
+/* شبكة المؤشرات */
+.indicators-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 30px;
+}
+
+.ind-card {
+    background: #121212;
+    border: 1px solid #1C1C1E;
+    border-radius: 20px;
+    padding: 15px 8px;
+    text-align: center;
+}
+
+.ind-title {
+    color: #888;
+    font-size: 11px;
+    margin-bottom: 10px;
+}
+
+.ind-value {
+    color: #fff;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+/* شبكة الأسعار */
+.prices-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.price-box {
+    background: #0E0E0E;
+    border: 1px solid #1C1C1E;
+    border-radius: 18px;
+    padding: 15px 5px;
+    text-align: center;
+}
+
+.price-box.active {
+    border-color: var(--primary-gold);
+    background: rgba(255, 184, 0, 0.05);
+}
+
+.box-label { color: #777; font-size: 11px; margin-bottom: 8px; }
+.box-price { color: #fff; font-size: 20px; font-weight: 800; }
+.box-chg { font-size: 10px; font-weight: 600; margin-top: 5px; }
+.box-chg.positive { color: #4caf50; }
+.box-chg.negative { color: #f44336; }
+
+.animate-fade-in {
+    animation: fadeIn 0.5s ease-out forwards;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+}

@@ -1,0 +1,137 @@
+<div class="calculator-container animate-fade-in">
+    <!-- العنوان العلوي -->
+    <div class="calc-main-header">
+        <div class="calc-title-group">
+            <span data-icon="calculator"></span>
+            <h3>الحاسبة الذكية</h3>
+        </div>
+        <p id="calc-subtitle">احسب قيمة الذهب والفضة والمصنعية والضريبة بدقة</p>
+    </div>
+
+    <!-- التبويبات الرئيسية -->
+    <div class="calc-mode-tabs">
+        <div class="mode-tab active" data-mode="gold">
+            <img src="img/logoo.png" class="mode-icon" alt="gold">
+            <span>ذهب</span>
+        </div>
+        <div class="mode-tab" data-mode="silver">
+            <img src="img/silver-icon.png" class="mode-icon" alt="silver">
+            <span>فضة</span>
+        </div>
+        <div class="mode-tab" data-mode="zakat">
+            <img src="img/klkl.png" class="mode-icon" alt="zakat">
+            <span>زكاة</span>
+        </div>
+    </div>
+
+    <!-- كارت الحاسبة الرئيسي -->
+    <div class="calc-steps-card">
+
+        <!-- اختيار نوع العملية (شراء/بيع) -->
+        <div class="step-section" id="trade-type-section">
+            <div class="trade-toggle-container">
+                <div class="trade-option active" data-trade="buy">شراء من المحل</div>
+                <div class="trade-option" data-trade="sell">بيع للمحل</div>
+            </div>
+        </div>
+
+        <!-- الخطوة 1: اختيار العيار -->
+        <div class="step-section">
+            <div class="step-header">
+                <span class="step-title" id="step-1-label">1. اختر العيار أو النوع</span>
+                <span data-icon="tag"></span>
+            </div>
+            <div class="types-grid" id="type-selector">
+                <!-- يتم ملؤها برمجياً -->
+            </div>
+        </div>
+
+        <!-- الخطوة 2: الوزن -->
+        <div class="step-section">
+            <div class="step-header">
+                <span class="step-title">2. أدخل الوزن</span>
+                <span data-icon="edit"></span>
+            </div>
+            <div class="weight-input-wrapper">
+                <div class="unit-tag" id="current-unit-tag">جرام</div>
+                <input type="number" id="main-weight-input" value="1" placeholder="0">
+            </div>
+            <div class="weight-shortcuts" id="weight-shortcuts">
+                <button data-val="1" class="active">1</button>
+                <button data-val="10">10</button>
+                <button data-val="21">21</button>
+                <button data-val="50">50</button>
+                <button data-val="100">100</button>
+            </div>
+        </div>
+
+        <!-- الخطوة 3: المصنعية والضريبة -->
+        <div class="step-section" id="charges-section">
+            <div class="step-header">
+                <span class="step-title">3. المصنعية والضريبة (للجرام)</span>
+                <span data-icon="settings"></span>
+            </div>
+            <div class="charges-inputs-grid">
+                <div class="charge-input-item">
+                    <label>المصنعية (ج.م)</label>
+                    <input type="number" id="making-charge-input" placeholder="0" value="0">
+                </div>
+                <div class="charge-input-item">
+                    <label>الضريبة (%)</label>
+                    <input type="number" id="tax-percent-input" placeholder="0" value="0">
+                </div>
+            </div>
+            <p class="calc-hint">* المصنعية والضريبة تُضاف فقط عند الشراء من المحل.</p>
+        </div>
+
+        <!-- النتيجة النهائية -->
+        <div class="step-section">
+            <div class="results-display-grid">
+                <div class="res-item main-res">
+                    <span class="res-label" id="final-result-label">الإجمالي النهائي</span>
+                    <div class="res-val-group">
+                        <span id="res-egp">0.00</span>
+                        <span class="res-curr">جنيه مصري</span>
+                    </div>
+                </div>
+                <div class="res-sub-row">
+                    <div class="res-item">
+                        <span class="res-label">سعر الجرام الحالي</span>
+                        <span id="current-unit-price">0.00</span>
+                    </div>
+                    <div class="res-item">
+                        <span class="res-label">المصنعية + الضريبة</span>
+                        <span id="total-fees-display">0.00 ج.م</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- الأزرار -->
+        <div class="calc-actions">
+            <button id="btn-calculate" class="btn-main-calc">
+                <span data-icon="calculate"></span>
+                <span>تحديث الحساب</span>
+            </button>
+            <button id="btn-clear" class="btn-clear-calc">تفريغ</button>
+        </div>
+    </div>
+
+    <!-- السعر المباشر -->
+    <div class="calc-live-info" id="live-price-card">
+        <div class="live-info-left"><img id="live-icon" src="img/logoo.png"></div>
+        <div class="live-info-center">
+            <span class="live-info-label" id="live-label">السعر اللحظي</span>
+            <div class="live-info-val-row">
+                <span class="live-info-price" id="live-price">0.00</span>
+                <span class="live-info-curr">جنيه</span>
+            </div>
+        </div>
+        <div class="live-info-right">
+            <span class="refresh-label">تحديث تلقائي</span>
+            <div class="refresh-timer"><span>نشط</span><span data-icon="refresh"></span></div>
+        </div>
+    </div>
+
+    <div style="height: 120px;"></div>
+</div>

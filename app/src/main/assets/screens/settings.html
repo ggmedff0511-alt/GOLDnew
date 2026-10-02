@@ -1,0 +1,67 @@
+<div class="settings-container">
+    <div class="screen-header">
+        <h3>الإعدادات</h3>
+        <p>تخصيص تجربة التطبيق الخاصة بك</p>
+    </div>
+
+    <!-- مجموعة الإعدادات العامة -->
+    <div class="settings-group">
+        <div class="settings-group-title">إعدادات العرض</div>
+
+        <div class="setting-item" id="language-setting">
+            <div class="setting-info">
+                <span>لغة التطبيق</span>
+                <p id="current-lang">العربية</p>
+            </div>
+            <div class="setting-action" data-icon="chevronRight"></div>
+        </div>
+
+        <div class="setting-item" id="currency-setting">
+            <div class="setting-info">
+                <span>العملة الافتراضية</span>
+                <p id="current-currency">الجنيه المصري (EGP)</p>
+            </div>
+            <div class="setting-action" data-icon="chevronRight"></div>
+        </div>
+    </div>
+
+    <!-- مجموعة التنبيهات -->
+    <div class="settings-group">
+        <div class="settings-group-title">التنبيهات</div>
+
+        <div class="setting-item">
+            <div class="setting-info">
+                <span>إشعارات الأسعار</span>
+                <p>تلقي تنبيهات عند تغير الأسعار بشكل كبير</p>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="price-notif-toggle" checked>
+                <span class="slider round"></span>
+            </label>
+        </div>
+
+        <div class="setting-item">
+            <div class="setting-info">
+                <span>أخبار الذهب العاجلة</span>
+                <p>تنبيهات بأهم الأخبار الاقتصادية</p>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="news-notif-toggle">
+                <span class="slider round"></span>
+            </label>
+        </div>
+    </div>
+
+    <!-- مجموعة حول التطبيق -->
+    <div class="settings-group">
+        <div class="settings-group-title">أخرى</div>
+
+        <div class="setting-item" id="about-app">
+            <div class="setting-info">
+                <span>عن التطبيق</span>
+                <p>الإصدار 1.0.0</p>
+            </div>
+            <div class="setting-action" data-icon="chevronRight"></div>
+        </div>
+    </div>
+</div>

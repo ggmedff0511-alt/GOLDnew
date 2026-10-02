@@ -1,0 +1,30 @@
+<div class="home-container animate-fade-in">
+    <!-- سطر آخر تحديث مع زر التحديث -->
+    <div class="last-update-row" style="display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0 5px;">
+        <div style="display: flex; align-items: center; gap: 6px;">
+            <span data-icon="clock"></span>
+            <span id="last-update-text">آخر تحديث: لحظي</span>
+        </div>
+        <button id="refresh-data-btn" style="background: rgba(255, 184, 0, 0.1); border: 1px solid rgba(255, 184, 0, 0.2); color: #FFB800; padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: bold; display: flex; align-items: center; gap: 5px; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent;">
+            <div data-icon="refresh" style="width: 14px; height: 14px;"></div>
+            تحديث الأسعار
+        </button>
+    </div>
+
+    <!-- سطر التبويبات -->
+    <div class="tabs-container">
+        <div class="tab-item" data-tab="stocks">المؤشرات والأسهم</div>
+        <div class="tab-item" data-tab="silver">الفضة</div>
+        <div class="tab-item active" data-tab="gold">الذهب</div>
+    </div>
+
+    <!-- الحاوية الأساسية التي سيتم حقن المحتوى بها (ID الموحد) -->
+    <div id="home-dashboard-content">
+        <div style="display: flex; justify-content: center; padding: 100px;">
+            <div class="spinner"></div>
+        </div>
+    </div>
+
+    <!-- مساحة إضافية للتمرير المريح على الجوال -->
+    <div style="height: 120px;"></div>
+</div>

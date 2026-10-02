@@ -1,0 +1,64 @@
+<div class="currencies-container animate-fade-in">
+    <!-- سطر حالة التحديث المطور -->
+    <div class="last-update-centered">
+        <span data-icon="clock"></span>
+        <span id="last-update-time">آخر تحديث: جاري التحميل...</span>
+    </div>
+
+    <!-- البطاقة التعريفية للقسم (Hero) مع الرسم البياني المنظم بالكامل -->
+    <div class="currency-hero-card">
+        <!-- رسم بياني مالي انسيابي ناعم ومضبوط البداية والنهاية ليكون منطقياً وعالياً الجودة -->
+        <div class="hero-chart-bg">
+            <svg viewBox="0 0 100 40" preserveAspectRatio="none" width="100%" height="100%" style="display: block; overflow: hidden;">
+                <path d="M0,32 Q25,28 50,18 T100,10 L100,40 L0,40 Z" fill="url(#currencyHeroGrad)" />
+                <path d="M0,32 Q25,28 50,18 T100,10" fill="none" stroke="#FFB800" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                <defs>
+                    <linearGradient id="currencyHeroGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="rgba(255, 184, 0, 0.25)" />
+                        <stop offset="100%" stop-color="transparent" />
+                    </linearGradient>
+                </defs>
+            </svg>
+        </div>
+
+        <div class="hero-header-top">
+            <div class="hero-text-side">
+                <!-- رفع شارة العملة الأساسية بمقدار 15 بكسل إضافية ليصبح الإجمالي -60px لتستقر بأعلى مكان هندسي ممتاز -->
+                <div class="base-currency-badge" style="margin-top: -60px; margin-bottom: 12px; position: relative; z-index: 10;">
+                    <span class="egp-flag">🇪🇬</span>
+                    <span class="egp-txt">العملة الأساسية: الجنيه المصري (EGP)</span>
+                </div>
+
+                <!-- عنوان سهم الذهب للعملات متناسق وموزع هندسياً -->
+                <h3 style="margin-top: -24px; position: relative; z-index: 10;">سهم الذهب للعملات</h3>
+            </div>
+            <div class="hero-icon-side">
+                 <!-- استخدام أيقونة العملات الفاخرة loogg.png -->
+                 <img src="img/loogg.png" alt="Currency Exchange Logo" class="hero-logo-img" style="border: 1px solid rgba(255, 184, 0, 0.35); box-shadow: 0 4px 15px rgba(0,0,0,0.6);">
+            </div>
+        </div>
+    </div>
+
+    <!-- تسميات الأعمدة المنسقة هندسياً -->
+    <div class="currency-labels-grid">
+        <span class="lbl-info">العملة</span>
+        <span class="lbl-buy">شراء</span>
+        <span class="lbl-sell">بيع</span>
+        <span class="lbl-empty"></span>
+    </div>
+
+    <!-- قائمة العملات الديناميكية -->
+    <div class="currency-cards-list" id="currencies-grid">
+        <div style="display: flex; justify-content: center; padding: 50px;">
+            <div class="spinner"></div>
+        </div>
+    </div>
+
+    <!-- ملاحظة تذييلية أنيقة -->
+    <div class="currency-footer-info">
+        <div class="info-icon">i</div>
+        <span>الأسعار قابلة للتغيير بشكل مستمر على مدار اليوم طبقاً للبورصة العالمية</span>
+    </div>
+
+    <div style="height: 120px;"></div>
+</div>

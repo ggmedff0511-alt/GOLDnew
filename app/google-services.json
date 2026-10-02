@@ -1,0 +1,49 @@
+{
+  "project_info": {
+    "project_number": "952107404045",
+    "firebase_url": "https://goldarrow-43133-default-rtdb.firebaseio.com",
+    "project_id": "goldarrow-43133",
+    "storage_bucket": "goldarrow-43133.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:952107404045:android:d8367559c31465cd27fe44",
+        "android_client_info": {
+          "package_name": "com.bahnabwi.goldarrow"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBSiunfH5DSzFpTugEZf1OYE-4i_9GrREE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:952107404045:android:55c441913c29c56127fe44",
+        "android_client_info": {
+          "package_name": "com.example.goldarrowadmin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBSiunfH5DSzFpTugEZf1OYE-4i_9GrREE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

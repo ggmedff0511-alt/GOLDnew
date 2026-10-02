@@ -1,0 +1,19 @@
+/* شاشة المفضلة */
+.generic-container {
+    padding: 20px;
+    direction: rtl;
+}
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 100px;
+    color: #444;
+}
+
+.empty-state svg {
+    margin-bottom: 15px;
+    opacity: 0.2;
+}
