@@ -1,21 +1,36 @@
 # Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# AdMob - منع حذف مكتبة إعلانات جوجل
+-keep class com.google.android.gms.ads.** { *; }
+-keep class com.google.ads.** { *; }
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Firebase - منع حذف مكتبات فايربيز والتحليلات
+-keep class com.google.firebase.** { *; }
+-keepattributes Signature
+-keepclassmembers class com.google.firebase.database.DataSnapshot {
+    public *** getValue(...);
+}
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Coroutines - ضروري لعمل الـ Worker و Firebase Tasks
+-keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
+-keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
+-keepclassmembers class kotlinx.coroutines.android.HandlerContext {
+    private final android.os.Handler handler;
+}
+
+# WebView & JavaScript - ضروري لعمل واجهة التطبيق
+-keepattributes JavascriptInterface
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# الحفاظ على كلاسات تطبيقك من الحذف (خاصة الـ Interface والـ Models)
+-keep class com.bahnabwi.goldarrow.** { *; }
+
+# حل تعارضات الـ Manifest ومنع التحذيرات أثناء بناء التطبيق
+-dontwarn android.adservices.**
+-dontwarn com.google.android.gms.ads.**
+-dontwarn com.google.firebase.**
+
+# الحفاظ على أرقام السطور لتسهيل تتبع الأخطاء في سجلات Google Play Console
+-keepattributes SourceFile,LineNumberTable

@@ -1,273 +1,291 @@
 import API from './api.js';
 
 /**
- * قيم احتياطية قياسية متطابقة تماماً مع محرك البيانات لضمان عدم ظهور أصفار أو قيم فارغة
+ * واجهة المستخدم الرئيسية - سهم الذهب (نسخة 31.1.0)
+ * تحديث: إظهار السعر العالمي المحسوب من الأونصة والدولار لكل العيارات (ذهب وفضة) للمقارنة
  */
-const fallbackGoldData = {
-    "24k": { sell: 3942, change: "+30 (0.77%+)", negative: false },
-    "22k": { sell: 3680, change: "+28 (0.77%+)", negative: false },
-    "21k": { sell: 3450, change: "+25 (0.73%+)", negative: false },
-    "18k": { sell: 2957, change: "-12 (0.40%-)", negative: true },
-    "14k": { sell: 1971, change: "-8 (0.40%-)", negative: true },
-    "12k": { sell: 1686, change: "-6 (0.35%-)", negative: true },
-    "ounce": "$4,380",
-    "ounce_change": "+15.20",
-    "gold_pound": "27,600",
-    "gold_pound_change": "+200",
-    "usd": "50.63",
-    "usd_change": "+0.18"
-};
 
-/**
- * تهيئة الشاشة الرئيسية بشكل آمن ودعم التحديث اللحظي من الفيربيس
- */
 export async function initHome() {
-    console.log("Home: Initializing screen layout...");
     const container = document.getElementById('home-dashboard-content');
-    const refreshBtn = document.getElementById('refresh-data-btn');
-    const updateTimeText = document.getElementById('last-update-text');
-
     if (!container) return;
 
-    // دالة الرسم الأساسية لتسهيل استدعاؤها عند التحديث
     const refreshUI = async () => {
-        // تأثير بصري بسيط عند بدء التحديث
-        if (refreshBtn) refreshBtn.style.opacity = "0.5";
-
         try {
+            // 1. جلب البيانات المتاحة محلياً فوراً (لا تعتمد على الإنترنت)
             const goldData = await API.getGoldPrices();
             const silverData = await API.getSilverPrices();
 
-            // التأكد من أن الحاوية لا تزال موجودة في الصفحة قبل الرسم لضمان الاستقرار
-            const currentContainer = document.getElementById('home-dashboard-content');
-            if (!currentContainer) return;
-
+            const symbol = (API.getAppCurrency() === 'EGP') ? 'ج.م' : API.getAppCurrency();
             const activeTab = document.querySelector('.tab-item.active');
-            if (activeTab && activeTab.dataset.tab === 'silver') {
-                renderSilver(currentContainer, silverData);
-            } else if (activeTab && activeTab.dataset.tab === 'stocks') {
-                renderEmpty(currentContainer);
-            } else {
-                renderGold(currentContainer, goldData);
+            const tabName = activeTab ? activeTab.dataset.tab : 'gold';
+
+            // 2. رندر فوري للذهب أو الفضة لتجنب انتظار الشبكة
+            if (tabName === 'gold') {
+                renderGold(container, goldData, symbol);
+            } else if (tabName === 'silver') {
+                renderSilver(container, silverData, symbol);
             }
 
-            // تحديث نص وقت التحديث
-            if (updateTimeText) {
+            // 3. التعامل مع المؤشرات العالمية (التي تتطلب إنترنت)
+            if (tabName === 'stocks') {
+                const globalData = await API.getGlobalIndicators();
+                renderStocks(container, goldData, silverData, globalData);
+            } else {
+                API.getGlobalIndicators();
+            }
+
+            // تحديث وقت التحديث
+            const timeText = document.getElementById('last-update-text');
+            if (timeText) {
                 const now = new Date();
-                updateTimeText.innerText = `آخر تحديث: ${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}`;
+                timeText.innerText = `آخر تحديث: ${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}`;
             }
         } catch (e) {
-            console.error("Home Refresh Error:", e);
-        } finally {
-            if (refreshBtn) refreshBtn.style.opacity = "1";
+            console.error("Critical Home Refresh Error:", e);
         }
     };
 
-    // 1. التشغيل الفوري والعاجل عند فتح الصفحة لعرض آخر أسعار مستلمة
-    await refreshUI();
+    window.addEventListener('firebase-refresh', refreshUI);
 
-    // 2. الربط المباشر والآمن للتحديث اللحظي لمنع تراكم المستمعين في الخلفية
-    window.onFirebaseRefresh = () => {
-        console.log("Home: Live Firebase update received, refreshing screen immediately...");
-        refreshUI();
-    };
-
-    // 3. برمجة زر التحديث اليدوي
-    if (refreshBtn) {
-        refreshBtn.onclick = () => {
-            console.log("Home: Manual refresh triggered by user");
-            refreshUI();
-
-            // إضافة أنيميشن بسيط للأيقونة عند الضغط
-            const icon = refreshBtn.querySelector('[data-icon]');
-            if (icon) {
-                icon.style.transition = "transform 0.5s ease";
-                icon.style.transform = "rotate(360deg)";
-                setTimeout(() => { icon.style.transform = "rotate(0deg)"; }, 500);
-            }
-        };
-    }
-
-    // إعداد أزرار التبويبات (Tabs)
-    const tabs = document.querySelectorAll('.tab-item');
-    tabs.forEach(tab => {
+    document.querySelectorAll('.tab-item').forEach(tab => {
         tab.onclick = () => {
-            tabs.forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
             tab.classList.add('active');
             refreshUI();
         };
     });
+
+    const refreshBtn = document.getElementById('refresh-data-btn');
+    if (refreshBtn) refreshBtn.onclick = () => refreshUI();
+
+    await refreshUI();
 }
 
-function renderGold(container, data) {
-    if (!container) return;
+function safeFormat(val) {
+    if (val === undefined || val === null || val === "" || val === 0 || val === "0") return "---";
+    let num = typeof val === 'number' ? val : parseFloat(String(val).replace(/,/g, '').replace(/[^\d.-]/g, ''));
+    if (isNaN(num) || num === 0) return "---";
+    return Math.round(num).toString();
+}
 
-    // دمج البيانات القادمة من الفايربيس مع القيم الاحتياطية لضمان اكتمال الشاشة حتى لو لم يتم إرسال كل العيارات
-    const g21 = data["21k"] || fallbackGoldData["21k"];
-    const g22 = data["22k"] || fallbackGoldData["22k"];
-    const g24 = data["24k"] || fallbackGoldData["24k"];
-    const g18 = data["18k"] || fallbackGoldData["18k"];
-    const g14 = data["14k"] || fallbackGoldData["14k"];
-    const g12 = data["12k"] || fallbackGoldData["12k"];
+function safeFormatGlobal(val, decimals = 0) {
+    if (!val || val === 0) return "---";
+    let num = typeof val === 'number' ? val : parseFloat(String(val).replace(/,/g, '').replace(/[^\d.-]/g, ''));
+    if (isNaN(num)) return "---";
+    return Math.round(num).toLocaleString('en-US');
+}
 
-    const usd = data.usd || fallbackGoldData.usd;
-    const usd_change = data.usd_change || fallbackGoldData.usd_change;
-    const gold_pound = data.gold_pound || fallbackGoldData.gold_pound;
-    const gold_pound_change = data.gold_pound_change || fallbackGoldData.gold_pound_change;
-    const ounce = data.ounce || fallbackGoldData.ounce;
-    const ounce_change = data.ounce_change || fallbackGoldData.ounce_change;
+function getPriceColor(changeVal, isNegative) {
+    const val = parseFloat(String(changeVal).replace(/[^\d.-]/g, '')) || 0;
+    if (isNegative || val < 0) return "#FF453A";
+    if (val > 0) return "#34C759";
+    return "#8E8E93";
+}
+
+function renderGold(container, data, symbol) {
+    const g21 = data["21k"] || { sell: 0, buy: 0, change: "0", negative: false, change_val: 0, fair_price: 0 };
+    const clr21 = getPriceColor(g21.change_val || g21.change, g21.negative);
+    const arrow21 = (g21.negative || parseFloat(g21.change) < 0) ? '▼' : (parseFloat(g21.change) > 0 ? '▲' : '');
+    const displayChange21 = (g21.change && g21.change !== "0") ? g21.change : "0";
 
     container.innerHTML = `
         <div class="animate-fade-in">
-            <div class="hero-card">
-                <div class="hero-header">
-                    <div class="hero-label">عيار 21 (الرئيسي)</div>
-                    <div class="hero-icon" data-icon="trendUp"></div>
-                </div>
-                <div class="hero-body">
-                    <div class="hero-change ${g21.negative ? 'negative' : 'positive'}">
-                         <span class="change-text">${g21.change}</span>
-                         <span class="arrow-up">${g21.negative ? '▼' : '▲'}</span>
+            <div class="hero-card" style="border-right: 4px solid ${clr21}; background: #111; padding: 22px; border-radius: 30px; margin-bottom: 20px; position: relative; overflow: hidden;">
+                <div style="display:flex; justify-content:space-between; position: relative; z-index: 5;">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span style="font-weight:900; color:#fff; font-size: 17px;">عيار 21 المباشر (${symbol})</span>
+                        <div style="width:10px; height:10px; background:${clr21}; border-radius:50%; animation: pulse 1.5s infinite;"></div>
                     </div>
-                    <div class="hero-price-section">
-                        <div class="huge-price">${isNaN(Number(g21.sell)) ? g21.sell : Number(g21.sell).toLocaleString()}</div>
-                        <div class="curr-label">جنيه</div>
+                    <div style="color:${clr21}; font-weight: 900; font-size: 15px; background: rgba(255,255,255,0.05); padding: 4px 10px; border-radius: 10px; direction: ltr;">
+                        ${arrow21} ${displayChange21}
                     </div>
                 </div>
-                <div class="hero-chart">
-                    <svg viewBox="0 0 100 40" preserveAspectRatio="none" width="100%" height="100%" style="display: block; overflow: visible;">
-                        <path d="M0,35 Q25,30 50,20 T100,5 L100,40 L0,40 Z" fill="url(#heroGradHome)" />
-                        <path d="M0,35 Q25,30 50,20 T100,5" fill="none" stroke="#FFB800" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                        <defs>
-                            <linearGradient id="heroGradHome" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stop-color="rgba(255, 184, 0, 0.35)" />
-                                <stop offset="100%" stop-color="transparent" />
-                            </linearGradient>
-                        </defs>
-                    </svg>
+                <div style="margin-top:25px; display:flex; justify-content:space-between; align-items:center; position:relative; z-index:5;">
+                    <div>
+                        <div style="font-size:11px; color:#8E8E93; margin-bottom: 8px;">بيع السوق</div>
+                        <div style="font-size:36px; font-weight:900; color:#fff;">${safeFormat(g21.sell)}</div>
+                        <div style="font-size:10px; color:#636366; margin-top:4px; font-weight: bold;">عالمي: ${safeFormat(g21.fair_price)}</div>
+                    </div>
+                    <div style="text-align:left;">
+                        <div style="font-size:11px; color:#8E8E93; margin-bottom: 8px;">شراء السوق</div>
+                        <div style="font-size:36px; font-weight:900; color:#F5D17B;">${safeFormat(g21.buy)}</div>
+                    </div>
                 </div>
             </div>
 
-            <div class="indicators-row">
-                <div class="ind-card">
-                    <div class="ind-title"><span class="ind-symbol">$</span> الدولار</div>
-                    <div class="ind-value">${usd}</div>
-                    <div class="ind-chg positive">${usd_change}</div>
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-bottom:20px;">
+                <div style="background:#0c0c0c; border:1px solid #1c1c1e; padding:12px 8px; border-radius:20px; text-align:center;">
+                    <div style="color:#8e8e93; font-size:9px; font-weight:bold; margin-bottom:6px;">أونصة عالمي</div>
+                    <div style="color:#fff; font-weight:900; font-size:15px;">$${safeFormatGlobal(data.ounce)}</div>
                 </div>
-                <div class="ind-card">
-                    <div class="ind-title">💰 الجنيه الذهب</div>
-                    <div class="ind-value">${typeof gold_pound === 'number' ? gold_pound.toLocaleString() : gold_pound}</div>
-                    <div class="ind-chg positive">${gold_pound_change}</div>
+                <div style="background:#0c0c0c; border:1px solid #1c1c1e; padding:12px 8px; border-radius:20px; text-align:center;">
+                    <div style="color:#8e8e93; font-size:9px; font-weight:bold; margin-bottom:6px;">جنيه ذهب</div>
+                    <div style="color:#F5D17B; font-weight:900; font-size:15px;">${safeFormat(data.gold_pound)}</div>
                 </div>
-                <div class="ind-card">
-                    <div class="ind-title">🌐 الأونصة</div>
-                    <div class="ind-value">${ounce}</div>
-                    <div class="ind-chg positive">${ounce_change}</div>
+                <div style="background:#0c0c0c; border:1px solid #1c1c1e; padding:12px 8px; border-radius:20px; text-align:center;">
+                    <div style="color:#8e8e93; font-size:9px; font-weight:bold; margin-bottom:6px;">دولار صاغة</div>
+                    <div style="color:#fff; font-weight:900; font-size:15px;">${safeFormat(data.usd_sell)}</div>
                 </div>
             </div>
 
-            <div class="section-header">
-                <span class="gold-coins-icon">💰</span>
-                <h3>أسعار الذهب بالتفصيل</h3>
-            </div>
-
-            <div class="prices-grid">
-                ${renderPriceBox('عيار 21', g21.sell, g21.change, true, g21.negative)}
-                ${renderPriceBox('عيار 22', g22.sell, g22.change, false, g22.negative)}
-                ${renderPriceBox('عيار 24', g24.sell, g24.change, false, g24.negative)}
-                ${renderPriceBox('عيار 18', g18.sell, g18.change, false, g18.negative)}
-                ${renderPriceBox('عيار 14', g14.sell, g14.change, false, g14.negative)}
-                ${renderPriceBox('عيار 12', g12.sell, g12.change, false, g12.negative)}
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; padding-bottom: 25px;">
+                ${['24k', '22k', '21k', '18k', '14k', '12k'].map(k => {
+                    const d = data[k] || { sell: 0, buy: 0, change: '0', change_val: 0, negative: false, fair_price: 0 };
+                    const diffColor = getPriceColor(d.change_val || d.change, d.negative);
+                    const itemArrow = (d.negative || parseFloat(d.change) < 0) ? "▼" : (parseFloat(d.change) > 0 ? "▲" : "");
+                    const itemChange = (d.change && d.change !== "0") ? d.change : "0";
+                    return `
+                    <div style="background:#0c0c0c; border:1px solid #1c1c1e; padding:18px; border-radius:24px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <div style="color:#8e8e93; font-size:12px; font-weight:bold;">عيار ${k.replace('k','')}</div>
+                            <div style="color:${diffColor}; font-size:10px; font-weight: 900; direction: ltr; background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 6px;">
+                                ${itemArrow} ${itemChange}
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                            <span style="font-size:10px; color:#8e8e93;">بيع</span>
+                            <div style="text-align:left;">
+                                <span style="font-size:16px; font-weight:bold; color:#fff;">${safeFormat(d.sell)}</span>
+                                <div style="font-size:9px; color:#636366; text-align:left; margin-top:2px; font-weight:bold;">عالمي: ${safeFormat(d.fair_price)}</div>
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between;">
+                            <span style="font-size:10px; color:#8e8e93;">شراء</span>
+                            <span style="font-size:16px; font-weight:bold; color:#F5D17B;">${safeFormat(d.buy)}</span>
+                        </div>
+                    </div>`;
+                }).join('')}
             </div>
         </div>
     `;
     if(window.injectIcons) window.injectIcons(container);
 }
 
-function renderPriceBox(karat, price, change, active, neg = false) {
-    const formattedPrice = isNaN(Number(price)) ? price : Number(price).toLocaleString();
-    return `
-        <div class="price-box ${active ? 'active' : ''}">
-            <div class="box-label">${karat}</div>
-            <div class="box-price">${formattedPrice}</div>
-            <div class="box-curr">جنيه</div>
-            <div class="box-chg ${neg ? 'negative' : 'positive'}">${change}</div>
-        </div>
-    `;
-}
-
-function renderSilver(container, data) {
-    if (!container) return;
-    const s999 = data["999"] || { sell: 55.50 };
-    const ounce = data.ounce || 41.27;
+function renderSilver(container, data, symbol) {
+    if (!data) return;
+    const s999 = data["999"] || { sell: 0, buy: 0, change: "0", negative: false, change_val: 0, fair_price: 0 };
+    const clr = getPriceColor(s999.change_val || s999.change, s999.negative);
+    const arrow = (s999.negative || parseFloat(s999.change) < 0) ? '▼' : (parseFloat(s999.change) > 0 ? '▲' : '');
+    const displayChange = (s999.change && s999.change !== "0") ? s999.change : "0";
 
     container.innerHTML = `
         <div class="animate-fade-in">
-            <div class="hero-card" style="background: #121212; border: 1px solid #222; border-radius: 28px; padding: 20px; margin-bottom: 25px; position: relative; overflow: hidden;">
-                <div class="hero-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; position: relative; z-index: 2;">
-                    <div class="hero-label" style="color: #888; font-size: 14px; font-weight: 600;">أونصة الفضة العالمية</div>
-                    <img src="img/silver-icon.png" alt="silver icon" style="width: 32px; height: 32px; object-fit: contain; border-radius: 6px;">
-                </div>
-                <div class="hero-body" style="display: flex; justify-content: space-between; align-items: center; margin-top: 5px; position: relative; z-index: 2;">
-                    <div class="hero-change positive" style="color: #4caf50; font-size: 14px; font-weight: 600;">
-                         <span class="change-text">+1.15%</span>
-                         <span class="arrow-up">▲</span>
+            <div class="hero-card" style="border-right: 4px solid ${clr}; background: #111; padding: 22px; border-radius: 30px; margin-bottom: 20px; position: relative; overflow: hidden;">
+                <div style="display:flex; justify-content:space-between; position: relative; z-index: 5;">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span style="font-weight:900; color:#fff; font-size: 17px;">فضة 999 المباشر (${symbol})</span>
+                        <div style="width:10px; height:10px; background:${clr}; border-radius:50%; animation: pulse 1.5s infinite;"></div>
                     </div>
-                    <div class="hero-price-section" style="display: flex; align-items: baseline; gap: 8px;">
-                        <div class="huge-price" style="font-size: 58px; font-weight: 900; color: #ffffff; line-height: 1;">${ounce}</div>
-                        <div class="curr-label" style="color: #888; font-size: 14px; font-weight: 700;">دولار</div>
+                    <div style="color:${clr}; font-weight: 900; font-size: 15px; background: rgba(255,255,255,0.05); padding: 4px 10px; border-radius: 10px; direction: ltr;">
+                        ${arrow} ${displayChange}
                     </div>
                 </div>
-                <div class="hero-chart" style="position: absolute; bottom: 0; left: 0; width: 100%; height: 100px; pointer-events: none; z-index: 1; opacity: 0.7;">
-                    <svg viewBox="0 0 100 40" preserveAspectRatio="none" width="100%" height="100%" style="display: block; overflow: visible;">
-                        <path d="M0,38 Q20,32 40,15 T100,8 L100,40 L0,40 Z" fill="url(#heroGradSilver)" />
-                        <path d="M0,38 Q20,32 40,15 T100,8" fill="none" stroke="#E5E5E5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                        <defs>
-                            <linearGradient id="heroGradSilver" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stop-color="rgba(229, 229, 229, 0.3)" />
-                                <stop offset="100%" stop-color="transparent" />
-                            </linearGradient>
-                        </defs>
-                    </svg>
+                <div style="margin-top:25px; display:flex; justify-content:space-between; align-items:center; position:relative; z-index:5;">
+                    <div>
+                        <div style="font-size:11px; color:#8E8E93; margin-bottom: 8px;">بيع</div>
+                        <div style="font-size:36px; font-weight:900; color:#fff;">${safeFormat(s999.sell)}</div>
+                        <div style="font-size:10px; color:#636366; margin-top:4px; font-weight: bold;">عالمي: ${safeFormat(s999.fair_price)}</div>
+                    </div>
+                    <div style="text-align:left;"><div style="font-size:11px; color:#8E8E93; margin-bottom: 8px;">شراء</div><div style="font-size:36px; font-weight:900; color:#F5D17B;">${safeFormat(s999.buy)}</div></div>
                 </div>
             </div>
 
-            <div class="section-header" style="display: flex; align-items: center; gap: 8px; margin-bottom: 15px;">
-                <img src="img/silver-icon.png" alt="silver icon" style="width: 24px; height: 24px; object-fit: contain; border-radius: 4px;">
-                <h3 style="margin: 0;">أسعار الفضة بالتفصيل</h3>
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-bottom:20px;">
+                <div style="background:#0c0c0c; border:1px solid #1c1c1e; padding:12px 8px; border-radius:20px; text-align:center;">
+                    <div style="color:#8e8e93; font-size:9px; font-weight:bold; margin-bottom:6px;">أونصة عالمي</div>
+                    <div style="color:#fff; font-weight:900; font-size:15px;">$${safeFormatGlobal(data.ounce)}</div>
+                </div>
+                <div style="background:#0c0c0c; border:1px solid #1c1c1e; padding:12px 8px; border-radius:20px; text-align:center;">
+                    <div style="color:#8e8e93; font-size:9px; font-weight:bold; margin-bottom:6px;">جنيه فضة</div>
+                    <div style="color:#F5D17B; font-weight:900; font-size:15px;">${safeFormat(data.silver_pound)}</div>
+                </div>
+                <div style="background:#0c0c0c; border:1px solid #1c1c1e; padding:12px 8px; border-radius:20px; text-align:center;">
+                    <div style="color:#8e8e93; font-size:9px; font-weight:bold; margin-bottom:6px;">دولار صاغة</div>
+                    <div style="color:#fff; font-weight:900; font-size:15px;">${safeFormat(data.usd_sell)}</div>
+                </div>
             </div>
 
-            <div class="prices-grid">
-                <div class="price-box active" style="border-color: #E5E5E5; background: rgba(255,255,255,0.02);">
-                    <div class="box-label">عيار 999</div>
-                    <div class="box-price">${s999.sell}</div>
-                    <div class="box-curr">جنيه</div>
-                    <div class="box-chg positive">+0.50</div>
-                </div>
-                <div class="price-box">
-                    <div class="box-label">عيار 925</div>
-                    <div class="box-price">${Math.round(s999.sell * 0.925)}</div>
-                    <div class="box-curr">جنيه</div>
-                    <div class="box-chg positive">+0.45</div>
-                </div>
-                <div class="price-box">
-                    <div class="box-label">عيار 800</div>
-                    <div class="box-price">${Math.round(s999.sell * 0.800)}</div>
-                    <div class="box-curr">جنيه</div>
-                    <div class="box-chg positive">+0.38</div>
-                </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; padding-bottom: 25px;">
+                ${['999', '925', '800'].map(k => {
+                    const d = data[k] || { sell: 0, buy: 0, change: '0', change_val: 0, negative: false, fair_price: 0 };
+                    const diffColor = getPriceColor(d.change_val || d.change, d.negative);
+                    const itemArrow = (d.negative || parseFloat(d.change) < 0) ? "▼" : (parseFloat(d.change) > 0 ? "▲" : "");
+                    const itemChange = (d.change && d.change !== "0") ? d.change : "0";
+                    return `
+                    <div style="background:#0c0c0c; border:1px solid #1c1c1e; padding:18px; border-radius:24px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <div style="color:#8e8e93; font-size:12px; font-weight:bold;">عيار ${k}</div>
+                            <div style="color:${diffColor}; font-size: 10px; font-weight: 900; direction: ltr; background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 6px;">
+                                ${itemArrow} ${itemChange}
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                            <span style="font-size:10px; color:#8e8e93;">بيع</span>
+                            <div style="text-align:left;">
+                                <span style="font-size:16px; font-weight:bold; color:#fff;">${safeFormat(d.sell)}</span>
+                                <div style="font-size:8px; color:#636366; text-align:left; margin-top:2px; font-weight:bold;">عالمي: ${safeFormat(d.fair_price)}</div>
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between;">
+                            <span style="font-size:10px; color:#8e8e93;">شراء</span>
+                            <span style="font-size:16px; font-weight:bold; color:#F5D17B;">${safeFormat(d.buy)}</span>
+                        </div>
+                    </div>`;
+                }).join('')}
             </div>
         </div>
     `;
     if(window.injectIcons) window.injectIcons(container);
 }
 
-function renderEmpty(container) {
-    if (container) container.innerHTML = `<div style="text-align:center; padding:100px; color:#666;">قريباً</div>`;
+function renderStocks(container, goldData, silverData, globalData) {
+    const getGlobalItem = (symbol, defaultPrice, defaultChg) => {
+        const item = globalData ? globalData[symbol] : null;
+        if (!item || item.status === 'error') {
+            return { price: defaultPrice, chg: defaultChg, neg: defaultChg.includes('-') };
+        }
+        const changeP = parseFloat(item.percent_change || 0);
+        return {
+            price: safeFormatGlobal(item.close || item.price, 0) || defaultPrice,
+            chg: (changeP >= 0 ? '+' : '') + changeP.toFixed(2) + '%',
+            neg: changeP < 0
+        };
+    };
+
+    const brent = getGlobalItem('Brent', '82', '-0.15%');
+    const dow = getGlobalItem('DJI', '38905', '+0.45%');
+    const nasdaq = getGlobalItem('IXIC', '16128', '+0.85%');
+    const btc = getGlobalItem('BTC/USD', '95430', '+2.45%');
+
+    const indicators = [
+        { name: 'الذهب (عالمي)', code: 'XAU/USD', price: `$${safeFormatGlobal(goldData.ounce)}`, chg: goldData["24k"]?.change || "0", neg: goldData["24k"]?.negative, icon: 'gold' },
+        { name: 'الفضة (عالمي)', code: 'XAG/USD', price: `$${safeFormatGlobal(silverData.ounce)}`, chg: silverData["999"]?.change || "0", neg: silverData["999"]?.negative, icon: 'silver' },
+        { name: 'خام برنت', code: 'Oil Brent', price: brent.price, chg: brent.chg, neg: brent.neg, icon: 'globe' },
+        { name: 'داو جونز', code: 'Dow Jones', price: dow.price, chg: dow.chg, neg: dow.neg, icon: 'chart' },
+        { name: 'ناسداك', code: 'Nasdaq', price: nasdaq.price, chg: nasdaq.chg, neg: nasdaq.neg, icon: 'chart' },
+        { name: 'البيتكوين', code: 'BTC/USD', price: btc.price, chg: btc.chg, neg: btc.neg, icon: 'currency' }
+    ];
+
+    container.innerHTML = `
+        <div class="animate-fade-in" style="display:flex; flex-direction:column; gap:12px; padding-bottom: 25px;">
+            ${indicators.map(item => `
+                <div style="background:#0c0c0c; border:1px solid #1c1c1e; padding:18px; border-radius:24px; display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div style="background:#1c1c1e; padding:10px; border-radius:14px; color:#FFB800;"><div data-icon="${item.icon}"></div></div>
+                        <div><div style="color:#fff; font-weight:bold; font-size:15px;">${item.name}</div><div style="color:#8e8e93; font-size:11px;">${item.code}</div></div>
+                    </div>
+                    <div style="text-align:left;">
+                        <div style="color:#fff; font-weight:900; font-size:18px;">${item.price}</div>
+                        <div style="color:${item.neg ? '#FF453A' : '#34C759'}; font-size:11px; font-weight:bold; display:flex; align-items:center; justify-content:flex-end; gap:3px;">
+                            ${item.chg} <span>${item.neg ? '▼' : '▲'}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('')}
+        </div>
+    `;
+    if(window.injectIcons) window.injectIcons(container);
 }
 
-// تسكين الدالة في النطاق العالمي ليعتمد عليها محرك التاريخ والتنقل المطور
 window.init_home = initHome;
-
-// تشغيل الشاشة تلقائياً
 initHome();

@@ -5,58 +5,125 @@ import { injectIcons } from './icons.js';
 window.Navigation = Navigation;
 
 /**
- * ملاحظة هامة للإصدار 10.0.0:
- * تم نقل دالة استقبال تحديثات Firebase (onFirebaseDataUpdate) إلى ملف api.js
- * لتوحيد معالجة البيانات ومنع التعارض البرمجي الذي قد يسبب إغلاق التطبيق.
+ * نظام الإعلانات الترويجية المخصصة (Custom Promotion System)
  */
+window.addEventListener('show-promo', (e) => {
+    const promo = e.detail;
+    const modal = document.getElementById('promo-modal');
+    const img = document.getElementById('promo-img');
+    const title = document.getElementById('promo-title');
+    const link = document.getElementById('promo-link');
+
+    if (!modal || !promo || !promo.show || !promo.image) return;
+
+    const lastPromoId = localStorage.getItem('last_promo_id');
+    if (lastPromoId === promo.image) return;
+
+    img.src = promo.image;
+    if (title) title.innerText = promo.title || 'عرض خاص من سهم الذهب';
+    if (link) link.href = promo.link || '#';
+
+    modal.style.display = 'flex';
+
+    const closeBtn = document.getElementById('close-promo');
+    const handleClose = () => {
+        modal.style.display = 'none';
+        localStorage.setItem('last_promo_id', promo.image);
+    };
+
+    if (closeBtn) closeBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); handleClose(); };
+    modal.onclick = (event) => { if (event.target === modal) handleClose(); };
+});
 
 /**
- * دالة استقبال الإشعارات من أندرويد - يجب أن تبقى عالمية
+ * نظام تقييم التطبيق (Rate App System)
  */
-window.onPushNotificationReceived = function(title, message) {
-    console.log("Push Received:", title, message);
+function initRateSystem() {
+    const rateModal = document.getElementById('rate-modal');
+    if (!rateModal) return;
 
-    const logs = JSON.parse(localStorage.getItem('notif_logs') || '[]');
-    const newNotif = {
-        id: Date.now(),
-        title: title,
-        body: message,
-        time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
-        date: new Date().toLocaleDateString('ar-EG'),
-        type: (message.includes('هبوط') || message.includes('انخفاض')) ? 'down' : 'up',
-        isRead: false
-    };
-    logs.unshift(newNotif);
-    localStorage.setItem('notif_logs', JSON.stringify(logs.slice(0, 50)));
+    const today = new Date().toISOString().split('T')[0];
+    const lastRateDate = localStorage.getItem('last_rate_date');
+    const isRated = localStorage.getItem('app_is_rated');
 
-    window.updateNotificationBadge();
+    if (isRated === 'true' || lastRateDate === today) return;
 
-    if (Navigation.currentScreen === 'notifications' && window.init_notifications) {
+    setTimeout(() => {
+        if (Navigation.currentScreen === 'home') {
+            rateModal.style.display = 'flex';
+        }
+    }, 20000);
+
+    const btnRateNow = document.getElementById('btn-rate-now');
+    const btnRateLater = document.getElementById('btn-rate-later');
+
+    if (btnRateNow) {
+        btnRateNow.onclick = () => {
+            const appId = "com.bahnabwi.goldarrow";
+            window.open(`market://details?id=${appId}`, '_blank');
+            localStorage.setItem('app_is_rated', 'true');
+            rateModal.style.display = 'none';
+        };
+    }
+
+    if (btnRateLater) {
+        btnRateLater.onclick = () => {
+            localStorage.setItem('last_rate_date', today);
+            rateModal.style.display = 'none';
+        };
+    }
+}
+
+/**
+ * دالة استقبال التنبيهات من أندرويد
+ */
+window.onPushNotificationReceived = function(data) {
+    window.updateNotificationBadge(true);
+    if (Navigation.currentScreen === 'notifications' && typeof window.init_notifications === 'function') {
         window.init_notifications();
     }
 };
 
 /**
- * تحديث عداد التنبيهات (الجرس)
+ * تحديث شارة التنبيهات مع مزامنة كاملة مع نظام أندرويد
  */
-window.updateNotificationBadge = function() {
-    const logs = JSON.parse(localStorage.getItem('notif_logs') || '[]');
-    const unreadCount = logs.filter(n => !n.isRead).length;
+window.updateNotificationBadge = function(shouldShake = false) {
+    let unreadCount = 0;
+    if (window.AndroidApp && window.AndroidApp.getNotificationHistory) {
+        try {
+            const history = JSON.parse(window.AndroidApp.getNotificationHistory());
+            unreadCount = history.filter(n => !n.isRead).length;
+        } catch (e) {
+            console.error("Error parsing Android history", e);
+        }
+    } else {
+        const logs = JSON.parse(localStorage.getItem('notif_logs') || '[]');
+        unreadCount = logs.filter(n => !n.isRead).length;
+    }
+
     const badge = document.getElementById('header-notif-badge');
+    const bellBtn = document.querySelector('.notif-btn');
+
     if (badge) {
         if (unreadCount > 0) {
             badge.innerText = unreadCount > 9 ? "+9" : unreadCount;
             badge.style.display = 'flex';
+            if (shouldShake && bellBtn) {
+                bellBtn.classList.add('shake-animation');
+                setTimeout(() => { bellBtn.classList.remove('shake-animation'); }, 600);
+            }
         } else {
             badge.style.display = 'none';
         }
     }
 };
 
+/**
+ * تهيئة التطبيق v31.1
+ * تم تحسين مزامنة البيانات لضمان ظهور الأسعار فوراً عند ضعف الإنترنت
+ */
 async function initializeApp() {
-    console.log('App: Initializing Version 10.0.0 (API 36 Ready)...');
     Navigation.init();
-    window.injectIcons = injectIcons;
     injectIcons();
 
     try {
@@ -65,37 +132,29 @@ async function initializeApp() {
         console.error('App: Failed to load home', e);
     }
 
-    window.updateNotificationBadge();
+    // مزامنة أولية محسنة
+    setTimeout(() => {
+        window.updateNotificationBadge();
 
-    // إبلاغ أندرويد بجاهزية الواجهة لاستقبال الإشعارات المنتظرة
-    if (window.AndroidBridge && window.AndroidBridge.onJsReady) {
-        window.AndroidBridge.onJsReady();
-    }
+        // طلب البيانات المخزنة مسبقاً من أندرويد عند الفتح
+        // تم تغيير المعامل إلى true لأن البيانات قادمة مشفرة Base64 من MainActivity
+        if (window.AndroidApp && window.AndroidApp.getLatestDataEncoded) {
+            const lastData = window.AndroidApp.getLatestDataEncoded();
+            if (lastData && typeof window.onFirebaseDataUpdate === 'function') {
+                window.onFirebaseDataUpdate(lastData, true);
+            }
+        }
+    }, 300);
 
-    // إعداد زر البداية في الشاشة الترحيبية
-    const startBtn = document.getElementById('start-btn');
-    const splash = document.getElementById('splash-screen');
-    if (startBtn && splash) {
-        startBtn.onclick = () => {
-            splash.classList.add('splash-hidden');
-            document.body.classList.remove('splash-active');
-            setTimeout(() => { splash.style.display = 'none'; }, 800);
-        };
-    }
+    initRateSystem();
 }
 
-// تشغيل التهيئة
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initializeApp);
 } else {
     initializeApp();
 }
 
-window.addEventListener('update-notif-badge', () => window.updateNotificationBadge());
-
-/**
- * القائمة الجانبية
- */
 window.toggleMenu = function(isOpen) {
     const menu = document.getElementById('side-menu');
     const overlay = document.getElementById('overlay');

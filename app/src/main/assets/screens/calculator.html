@@ -81,7 +81,11 @@
                     <input type="number" id="tax-percent-input" placeholder="0" value="0">
                 </div>
             </div>
-            <p class="calc-hint">* المصنعية والضريبة تُضاف فقط عند الشراء من المحل.</p>
+            <!-- صندوق التنبيه المطور -->
+            <div class="calc-alert-box">
+                <div data-icon="info" style="width:16px; height:16px; color: var(--primary-gold);"></div>
+                <span class="calc-hint">المصنعية والضريبة تُضاف فقط عند الشراء من المحل.</span>
+            </div>
         </div>
 
         <!-- النتيجة النهائية -->
@@ -110,7 +114,6 @@
         <!-- الأزرار -->
         <div class="calc-actions">
             <button id="btn-calculate" class="btn-main-calc">
-                <span data-icon="calculate"></span>
                 <span>تحديث الحساب</span>
             </button>
             <button id="btn-clear" class="btn-clear-calc">تفريغ</button>

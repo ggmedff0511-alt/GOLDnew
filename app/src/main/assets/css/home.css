@@ -27,12 +27,17 @@
 .tab-item {
     flex: 1;
     text-align: center;
-    padding: 12px 5px;
+    /* تقليل الارتفاع بمقدار 10 بكسل (5px من كل جانب) للحصول على مظهر أكثر رشاقة */
+    padding: 3.5px 5px;
     color: #aaa;
     font-size: 14px;
     font-weight: 700;
     border-radius: 10px;
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px; /* الحفاظ على ارتفاع أدنى مناسب للمس */
 }
 
 .tab-item.active {

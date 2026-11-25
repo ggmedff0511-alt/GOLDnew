@@ -1,144 +1,84 @@
-/* شاشة الحاسبة الاحترافية - Gold Arrow Pro Calculator */
+/* شاشة الحاسبة الاحترافية - سهم الذهب (نسخة 14.2) */
 .calculator-container {
     padding: 15px;
     direction: rtl;
     background-color: #000;
     min-height: 100%;
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
+    touch-action: pan-y;
     box-sizing: border-box;
+    position: relative;
 }
 
-.calc-main-header {
-    margin-bottom: 20px;
-}
-
-.calc-title-group {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--primary-gold);
-    margin-bottom: 5px;
-}
-
-.calc-title-group h3 {
-    font-size: 22px;
-    font-weight: bold;
-    margin: 0;
-}
-
-.calc-main-header p {
-    color: #8E8E93;
-    font-size: 13px;
-    margin: 0;
-}
+.calc-main-header { margin-bottom: 20px; }
+.calc-title-group { display: flex; align-items: center; gap: 10px; color: var(--primary-gold); margin-bottom: 5px; }
+.calc-title-group h3 { font-size: 22px; font-weight: 900; margin: 0; }
+.calc-main-header p { color: #8E8E93; font-size: 13px; margin: 0; }
 
 /* التبويبات العلوية */
-.calc-mode-tabs {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 20px;
-}
-
+.calc-mode-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
 .mode-tab {
     flex: 1;
     background: #0C0C0C;
     border: 1px solid #1C1C1E;
-    border-radius: 16px;
-    padding: 12px 5px;
+    border-radius: 18px;
+    padding: 12px 4px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     gap: 8px;
     cursor: pointer;
-    transition: 0.3s;
+    transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
-
 .mode-tab.active {
     background: var(--primary-gold);
     border-color: var(--primary-gold);
+    box-shadow: 0 4px 15px rgba(255, 184, 0, 0.2);
 }
-
-.mode-tab span {
-    color: #8E8E93;
-    font-size: 12px;
-    font-weight: bold;
-}
-
-.mode-tab.active span {
-    color: #000;
-}
-
-.mode-icon {
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
-}
+.mode-tab span { color: #8E8E93; font-size: 11px; font-weight: bold; }
+.mode-tab.active span { color: #000; }
+.mode-icon { width: 22px; height: 22px; object-fit: contain; }
 
 /* مفتاح التحويل شراء/بيع */
 .trade-toggle-container {
     display: flex;
-    background: #050505;
+    background: #0C0C0C;
     border: 1px solid #1C1C1E;
-    border-radius: 14px;
-    padding: 4px;
-    margin-bottom: 10px;
+    border-radius: 15px;
+    padding: 5px;
+    margin-bottom: 20px;
 }
-
 .trade-option {
     flex: 1;
-    padding: 10px;
+    padding: 12px;
     text-align: center;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: bold;
     color: #8E8E93;
-    border-radius: 10px;
+    border-radius: 12px;
     cursor: pointer;
     transition: 0.2s;
 }
-
-.trade-option.active {
-    background: #1C1C1E;
-    color: #FFF;
-}
-
-.trade-option[data-trade="buy"].active {
-    color: var(--primary-gold);
-}
+.trade-option.active { background: #1C1C1E; color: #FFF; }
+.trade-option[data-trade="buy"].active { color: var(--primary-gold); }
 
 /* كارت الخطوات */
 .calc-steps-card {
     background: #0C0C0C;
     border: 1px solid #1C1C1E;
-    border-radius: 24px;
+    border-radius: 28px;
     padding: 20px;
     margin-bottom: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
 }
-
-.step-section {
-    margin-bottom: 25px;
-}
-
-.step-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    color: #8E8E93;
-    margin-bottom: 12px;
-}
-
-.step-title {
-    font-size: 14px;
-    font-weight: 600;
-    color: #FFF;
-}
+.step-section { margin-bottom: 25px; }
+.step-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.step-title { font-size: 14px; font-weight: 800; color: #FFF; border-right: 3px solid var(--primary-gold); padding-right: 10px; }
 
 /* شبكة العيارات */
-.types-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-}
-
+.types-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .type-item {
     background: #050505;
     border: 1px solid #1C1C1E;
@@ -147,259 +87,156 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     gap: 8px;
-    cursor: pointer;
-    min-height: 80px;
+    min-height: 85px;
+    transition: 0.2s;
 }
-
-.type-item span {
-    font-size: 11px;
-    color: #8E8E93;
-}
-
-.type-item img {
-    width: 28px;
-    height: 28px;
-    object-fit: contain;
-    opacity: 0.6;
-}
-
 .type-item.active {
     border-color: var(--primary-gold);
-    background: rgba(255, 184, 0, 0.05);
+    background: rgba(255, 184, 0, 0.08);
 }
+.type-item span { font-size: 10px; color: #8E8E93; }
+.type-item.active span { color: var(--primary-gold); font-weight: bold; }
+.type-item img { width: 24px; height: 24px; opacity: 0.5; }
+.type-item.active img { opacity: 1; }
 
-.type-item.active span {
-    color: var(--primary-gold);
-    font-weight: bold;
-}
-
-.type-item.active img {
-    opacity: 1;
-}
-
-/* مدخل الوزن */
+/* مدخل الوزن - حل مشكلة ظهور الأرقام خارج الخانة */
 .weight-input-wrapper {
     display: flex;
     background: #050505;
-    border: 1px solid #1C1C1E;
-    border-radius: 16px;
-    padding: 6px 14px;
+    border: 1px solid #2C2C2E;
+    border-radius: 20px;
+    padding: 8px 12px;
     align-items: center;
     margin-bottom: 15px;
-}
-
-.unit-tag {
-    background: #1C1C1E;
-    color: var(--primary-gold);
-    padding: 6px 14px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: bold;
+    overflow: hidden;
+    position: relative;
+    /* ضمان ترتيب العناصر: جرام ثم الرقم في وضع RTL */
 }
 
 #main-weight-input {
     flex: 1;
     background: transparent;
     border: none;
-    padding: 8px 12px;
     color: #FFF;
-    font-size: 28px;
+    font-size: 28px; /* تقليل الخط قليلاً لضمان الاحتواء */
     font-weight: 900;
-    text-align: left;
+    text-align: center;
     outline: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    /* فرض LTR على حقل الإدخال فقط مع الحفاظ على التوسيط */
+    direction: ltr !important;
 }
 
-.weight-shortcuts {
-    display: flex;
-    justify-content: space-between;
-    gap: 6px;
+/* إخفاء أزرار الزيادة والنقصان */
+#main-weight-input::-webkit-outer-spin-button,
+#main-weight-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
 }
 
+.unit-tag {
+    color: var(--primary-gold);
+    font-weight: bold;
+    font-size: 14px;
+    margin-left: 10px;
+    white-space: nowrap;
+}
+
+/* تنسيق أزرار الاختصارات */
+.weight-shortcuts { display: flex; justify-content: space-between; gap: 8px; }
 .weight-shortcuts button {
     flex: 1;
-    background: #050505;
-    border: 1px solid #1C1C1E;
-    border-radius: 10px;
-    padding: 8px 0;
-    color: #8E8E93;
-    font-size: 12px;
+    background: #1C1C1E;
+    border: 1px solid #2C2C2E;
+    border-radius: 12px;
+    padding: 10px 0;
+    color: #AEAEB2;
+    font-size: 13px;
+    font-weight: 800;
+    transition: 0.2s;
     cursor: pointer;
 }
-
 .weight-shortcuts button.active {
     background: var(--primary-gold);
     color: #000;
+    border-color: var(--primary-gold);
 }
 
-/* المصنعية والضريبة */
-.charges-inputs-grid {
-    display: flex;
-    gap: 12px;
-}
-
+/* تنسيق المصنعية والضريبة */
+.charges-inputs-grid { display: flex; gap: 12px; margin-bottom: 15px; }
 .charge-input-item {
     flex: 1;
     background: #050505;
-    border: 1px solid #1C1C1E;
-    border-radius: 14px;
-    padding: 10px 12px;
+    border: 1px solid #2C2C2E;
+    border-radius: 18px;
+    padding: 12px;
 }
-
 .charge-input-item label {
     font-size: 11px;
     color: #8E8E93;
     display: block;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
+    font-weight: 700;
 }
-
 .charge-input-item input {
     background: transparent;
     border: none;
-    color: #FFF;
-    font-size: 18px;
-    font-weight: bold;
-    outline: none;
-    width: 100%;
-}
-
-.calc-hint {
-    font-size: 10px;
-    color: #636366;
-    margin-top: 8px;
-}
-
-/* النتائج */
-.results-display-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.res-item {
-    background: #050505;
-    border: 1px solid #1C1C1E;
-    border-radius: 16px;
-    padding: 15px;
-}
-
-.res-item.main-res {
-    border-color: rgba(255, 184, 0, 0.3);
-    background: rgba(255, 184, 0, 0.03);
-}
-
-.res-label {
-    font-size: 12px;
-    color: #8E8E93;
-}
-
-#res-egp {
-    font-size: 32px;
-    font-weight: 900;
     color: var(--primary-gold);
-}
-
-.res-sub-row {
-    display: flex;
-    gap: 12px;
-}
-
-.res-sub-row .res-item {
-    flex: 1;
-}
-
-#current-unit-price, #total-fees-display {
-    font-size: 16px;
+    font-size: 22px;
     font-weight: 800;
-    color: #FFF;
+    width: 100%;
+    text-align: center;
+    outline: none;
 }
 
-/* الأزرار */
-.calc-actions {
-    display: flex;
-    gap: 12px;
-    margin-top: 20px;
-}
-
-.btn-main-calc {
-    flex: 3;
-    background: var(--primary-gold);
-    color: #000;
-    border: none;
-    border-radius: 14px;
-    padding: 16px;
-    font-weight: 900;
-    font-size: 16px;
-}
-
-.btn-clear-calc {
-    flex: 1;
-    background: #111;
-    border: 1px solid #1C1C1E;
-    color: #8E8E93;
-    border-radius: 14px;
-    font-size: 14px;
-}
-
-/* السعر اللحظي */
-.calc-live-info {
-    background: #0C0C0C;
-    border: 1px solid #1C1C1E;
-    border-radius: 22px;
-    padding: 16px;
+/* صندوق التنبيه */
+.calc-alert-box {
+    background: rgba(255, 184, 0, 0.08);
+    border: 1px solid rgba(255, 184, 0, 0.15);
+    border-right: 5px solid var(--primary-gold);
+    padding: 12px 15px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 10px;
+    margin-top: 5px;
 }
+.calc-hint { font-size: 12px; color: #AEAEB2; line-height: 1.4; font-weight: 500; }
 
-.live-info-left img {
-    width: 42px;
-    height: 42px;
-    object-fit: contain;
-}
+/* كروت النتائج */
+.results-display-grid { display: flex; flex-direction: column; gap: 12px; }
+.res-item { background: #050505; border: 1px solid #1C1C1E; border-radius: 20px; padding: 20px; margin-bottom: 12px; }
+.res-item.main-res { border-color: rgba(255, 184, 0, 0.4); background: rgba(255, 184, 0, 0.03); text-align: center; }
+.res-label { font-size: 13px; color: #8E8E93; margin-bottom: 5px; display: block; }
+#res-egp { font-size: 34px; font-weight: 900; color: var(--primary-gold); }
+.res-curr { font-size: 14px; color: #8E8E93; margin-right: 5px; }
 
-.live-info-center { flex: 1; margin-right: 15px; text-align: right; }
+.res-sub-row { display: flex; gap: 10px; }
+.res-sub-row .res-item { flex: 1; margin-bottom: 0; padding: 15px 8px; text-align: center; }
+#current-unit-price, #total-fees-display { color: #FFF; font-weight: 800; font-size: 16px; }
 
-.live-info-price {
-    font-size: 20px;
-    font-weight: bold;
-    color: #34C759;
-}
+/* الأزرار */
+.calc-actions { display: flex; gap: 12px; margin-top: 15px; }
+.btn-main-calc { flex: 3; background: var(--primary-gold); color: #000; border: none; border-radius: 16px; padding: 16px; font-weight: 900; font-size: 16px; cursor: pointer; }
+.btn-clear-calc { flex: 1; background: #111; border: 1px solid #1C1C1E; color: #8E8E93; border-radius: 16px; font-size: 14px; cursor: pointer; }
 
-/* بنر الزكاة */
-.zakat-info-banner {
+/* السعر اللحظي السفلي */
+.calc-live-info {
     background: #0C0C0C;
     border: 1px solid #1C1C1E;
     border-radius: 24px;
     padding: 16px;
     display: flex;
-    gap: 15px;
     align-items: center;
-    position: relative;
-    overflow: hidden;
+    justify-content: space-between;
 }
+.live-info-left { width: 45px; height: 45px; background: #1C1C1E; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.live-info-left img { width: 28px; height: 28px; object-fit: contain; }
+.live-info-center { flex: 1; padding: 0 15px; text-align: right; }
+.live-info-price { font-size: 22px; font-weight: 800; color: #34C759; }
 
-.z-info-img {
-    position: absolute;
-    left: -15px;
-    bottom: -15px;
-    width: 80px;
-    opacity: 0.12;
-    z-index: 1;
-}
-
-.z-info-img img {
-    width: 100%;
-    height: auto;
-    object-fit: contain;
-}
-
-.animate-fade-in {
-    animation: fadeIn 0.4s ease-out;
-}
-
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(5px); }
-    to { opacity: 1; transform: translateY(0); }
-}
+.animate-fade-in { animation: fadeIn 0.4s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
