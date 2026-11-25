@@ -1,5 +1,6 @@
 .settings-container {
     padding: 20px;
+    padding-bottom: 100px;
     animation: fadeIn 0.3s ease-in-out;
 }
 
@@ -13,6 +14,7 @@
     color: var(--primary-gold);
     font-size: 24px;
     margin-bottom: 8px;
+    font-weight: 800;
 }
 
 .screen-header p {
@@ -23,26 +25,28 @@
 .settings-group {
     margin-bottom: 25px;
     background: var(--card-bg);
-    border-radius: 15px;
+    border-radius: 20px;
     overflow: hidden;
     border: 1px solid var(--border-dark);
 }
 
 .settings-group-title {
     padding: 15px 20px 10px;
-    font-size: 13px;
+    font-size: 12px;
     color: var(--primary-gold);
     text-transform: uppercase;
     letter-spacing: 1px;
+    font-weight: bold;
 }
 
 .setting-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 15px 20px;
+    padding: 18px 20px;
     border-bottom: 1px solid var(--border-dark);
     transition: background 0.2s;
+    cursor: pointer;
 }
 
 .setting-item:last-child {
@@ -62,6 +66,7 @@
 .setting-info span {
     font-size: 16px;
     color: var(--text-white);
+    font-weight: 600;
 }
 
 .setting-info p {
@@ -93,10 +98,7 @@
 .slider {
     position: absolute;
     cursor: pointer;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    top: 0; left: 0; right: 0; bottom: 0;
     background-color: #333;
     transition: .4s;
 }
@@ -126,6 +128,24 @@ input:checked + .slider:before {
 
 .slider.round:before {
     border-radius: 50%;
+}
+
+/* Currency Modal Animations */
+@keyframes modalUp {
+    from { opacity: 0; transform: translateY(40px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.cur-opt:active {
+    background: rgba(255, 184, 0, 0.2) !important;
+}
+
+.cur-list-scroll::-webkit-scrollbar {
+    width: 4px;
+}
+.cur-list-scroll::-webkit-scrollbar-thumb {
+    background: #333;
+    border-radius: 10px;
 }
 
 @keyframes fadeIn {

@@ -1,33 +1,148 @@
-/* شاشة التنبيهات */
-.generic-container {
+/* شاشة التنبيهات المحدثة - سهم الذهب */
+.notif-container {
     padding: 20px;
+    padding-bottom: 100px;
     direction: rtl;
 }
 
-.screen-header {
-    margin-bottom: 30px;
+.section-title-row {
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
 
-.screen-header h3 {
+.section-title-row h3 {
     color: var(--primary-gold);
-    font-size: 22px;
+    font-size: 20px;
+    font-weight: 800;
 }
 
-.screen-header p {
+.clear-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid #1C1C1E;
+    color: #8E8E93;
+    font-size: 12px;
+    padding: 6px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.clear-btn:active {
+    background: rgba(255, 69, 58, 0.1);
+    color: #FF453A;
+}
+
+.notif-list-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.notif-card {
+    background: #0C0C0C;
+    border: 1px solid #1C1C1E;
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    gap: 15px;
+    transition: transform 0.2s, background 0.2s;
+    position: relative;
+    overflow: hidden;
+}
+
+.notif-card:active {
+    transform: scale(0.98);
+    background: #111;
+}
+
+.notif-card.unread {
+    border-right: 4px solid var(--primary-gold);
+    background: #121212;
+}
+
+.notif-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.notif-icon-box.up {
+    background: rgba(76, 175, 80, 0.1);
+    color: #4caf50;
+}
+
+.notif-icon-box.down {
+    background: rgba(244, 67, 54, 0.1);
+    color: #f44336;
+}
+
+.notif-icon-box.info {
+    background: rgba(255, 184, 0, 0.1);
+    color: var(--primary-gold);
+}
+
+.notif-content {
+    flex: 1;
+}
+
+.notif-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 6px;
+}
+
+.notif-title {
+    color: #fff;
+    font-weight: 800;
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.notif-time {
+    color: #636366;
+    font-size: 11px;
+    white-space: nowrap;
+    margin-right: 10px;
+}
+
+.notif-body {
     color: #8E8E93;
     font-size: 13px;
+    line-height: 1.6;
+}
+
+.notif-date {
+    font-size: 10px;
+    color: #444;
+    margin-top: 8px;
+    display: block;
 }
 
 .empty-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    margin-top: 100px;
+    padding: 100px 20px;
+    text-align: center;
     color: #444;
 }
 
-.empty-state svg {
-    margin-bottom: 15px;
-    opacity: 0.2;
+.empty-state-icon {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 20px;
+    opacity: 0.1;
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+.animate-slide-in {
+    animation: slideIn 0.4s ease forwards;
 }

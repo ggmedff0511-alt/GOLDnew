@@ -1,4 +1,4 @@
-<div class="settings-container">
+<div class="settings-container animate-fade-in">
     <div class="screen-header">
         <h3>الإعدادات</h3>
         <p>تخصيص تجربة التطبيق الخاصة بك</p>
@@ -40,28 +40,33 @@
             </label>
         </div>
 
-        <div class="setting-item">
+        <div class="setting-item" id="test-notif-btn">
             <div class="setting-info">
-                <span>أخبار الذهب العاجلة</span>
-                <p>تنبيهات بأهم الأخبار الاقتصادية</p>
+                <span>اختبار الجرس</span>
+                <p>إرسال تنبيه تجريبي للتأكد من عمل الجرس</p>
             </div>
-            <label class="toggle-switch">
-                <input type="checkbox" id="news-notif-toggle">
-                <span class="slider round"></span>
-            </label>
+            <div class="setting-action" data-icon="notifications" style="color: #FFB800;"></div>
         </div>
     </div>
 
-    <!-- مجموعة حول التطبيق -->
+    <!-- مجموعة أخرى -->
     <div class="settings-group">
         <div class="settings-group-title">أخرى</div>
 
         <div class="setting-item" id="about-app">
             <div class="setting-info">
                 <span>عن التطبيق</span>
-                <p>الإصدار 1.0.0</p>
+                <p>الإصدار 23.0.0</p>
             </div>
             <div class="setting-action" data-icon="chevronRight"></div>
+        </div>
+
+        <div class="setting-item" onclick="window.location.reload()">
+            <div class="setting-info">
+                <span>تحديث التطبيق</span>
+                <p>إعادة تحميل واجهة المستخدم</p>
+            </div>
+            <div class="setting-action" data-icon="refresh"></div>
         </div>
     </div>
 </div>

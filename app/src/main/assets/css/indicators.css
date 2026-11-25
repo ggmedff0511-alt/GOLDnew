@@ -1,16 +1,19 @@
-/* شاشة المؤشرات والأسهم */
 .indicators-screen-container {
     padding: 20px;
+    padding-bottom: 100px;
     direction: rtl;
 }
 
 .screen-header {
     margin-bottom: 25px;
+    padding: 10px 5px;
 }
 
 .screen-header h3 {
     color: var(--primary-gold);
-    font-size: 22px;
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 5px;
 }
 
 .screen-header p {
@@ -21,44 +24,87 @@
 .indicators-list {
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: 12px;
 }
 
-.indicator-full-card {
-    background: #0C0C0C;
+/* بطاقة مؤشر مطورة */
+.indicator-card-premium {
+    background: linear-gradient(145deg, #0f0f0f 0%, #050505 100%);
     border: 1px solid #1C1C1E;
-    border-radius: 20px;
-    padding: 20px;
+    border-radius: 24px;
+    padding: 18px 20px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    transition: transform 0.2s ease, border-color 0.3s ease;
 }
 
-.ind-name-side h4 {
+.indicator-card-premium:active {
+    transform: scale(0.98);
+    border-color: var(--primary-gold);
+}
+
+.ind-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.ind-icon-box {
+    width: 45px;
+    height: 45px;
+    background: #1C1C1E;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary-gold);
+}
+
+.ind-details h4 {
     font-size: 16px;
     color: #FFF;
-    margin-bottom: 5px;
+    margin: 0;
+    font-weight: 700;
 }
 
-.ind-name-side span {
-    font-size: 12px;
+.ind-details span {
+    font-size: 11px;
     color: #8E8E93;
+    display: block;
+    margin-top: 2px;
 }
 
-.ind-value-side {
+.ind-stats {
     text-align: left;
 }
 
 .ind-price {
-    font-size: 20px;
-    font-weight: bold;
+    font-size: 18px;
+    font-weight: 900;
+    color: #FFF;
     display: block;
+    letter-spacing: 0.5px;
 }
 
-.ind-chg {
+.ind-trend {
     font-size: 12px;
+    font-weight: bold;
     margin-top: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
 }
 
-.positive { color: #34C759; }
-.negative { color: #FF3B30; }
+.trend-up { color: #34C759; }
+.trend-down { color: #FF453A; }
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-item {
+    animation: fadeIn 0.4s ease forwards;
+}

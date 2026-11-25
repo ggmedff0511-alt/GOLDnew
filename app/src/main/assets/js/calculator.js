@@ -1,208 +1,180 @@
 import API from './api.js';
 
 /**
- * محرك الحاسبة الذكية - Smart Gold Calculator
- * تم إصلاحه ليعمل بشكل مستقر مع الواجهة
+ * محرك الحاسبة الذكية - سهم الذهب (نسخة 15.4.0)
+ * إصلاح جراحي: تفعيل كارت السعر اللحظي ليتغير ديناميكياً مع العيار المختار
+ * وظيفة الكارت السفلي: عرض وتأكيد السعر المرجعي المستخدم في الحسابات حالياً
  */
-export const init = async function() {
-    const modeTabs = document.querySelectorAll('.mode-tab');
-    const tradeOptions = document.querySelectorAll('.trade-option');
-    const typeSelector = document.getElementById('type-selector');
-    const weightInput = document.getElementById('main-weight-input');
-    const shortcutBtns = document.querySelectorAll('#weight-shortcuts button');
 
-    const chargesSection = document.getElementById('charges-section');
-    const makingChargeInput = document.getElementById('making-charge-input');
-    const taxPercentInput = document.getElementById('tax-percent-input');
+const parseSafe = (val) => {
+    if (typeof val === 'number') return val;
+    if (!val) return 0;
+    let s = String(val).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+    const clean = s.replace(/[^\d.-]/g, '');
+    const num = parseFloat(clean);
+    return isNaN(num) ? 0 : num;
+};
 
-    const resEgp = document.getElementById('res-egp');
-    const resUnitPrice = document.getElementById('current-unit-price');
-    const totalFeesDisplay = document.getElementById('total-fees-display');
-    const resultLabel = document.getElementById('final-result-label');
+export const init_calculator = async function() {
+    const container = document.querySelector('.calculator-container');
+    if (!container) return;
 
-    let currentMode = 'gold';
-    let currentTrade = 'buy';
-    let currentKarat = '21k';
-    let currentSilverKarat = '999';
+    const modeTabs = container.querySelectorAll('.mode-tab');
+    const tradeOptions = container.querySelectorAll('.trade-option');
+    const typeSelector = container.querySelector('#type-selector');
+    const weightInput = container.querySelector('#main-weight-input');
+    const shortcutBtns = container.querySelectorAll('#weight-shortcuts button');
+    const chargesSection = container.querySelector('#charges-section');
+    const makingChargeInput = container.querySelector('#making-charge-input');
+    const taxPercentInput = container.querySelector('#tax-percent-input');
 
-    let goldData = null;
-    let silverData = null;
+    const resEgp = container.querySelector('#res-egp');
+    const resUnitPrice = container.querySelector('#current-unit-price');
+    const totalFeesDisplay = container.querySelector('#total-fees-display');
+    const resultLabel = container.querySelector('#final-result-label');
+
+    let currentMode = 'gold', currentTrade = 'buy', currentKarat = '21k', currentSilverKarat = '999';
+    let goldData = null, silverData = null;
+
+    const calculate = () => {
+        if (!goldData || !resEgp || !weightInput) return;
+        const weight = parseSafe(weightInput.value);
+        const makingCharge = parseSafe(makingChargeInput?.value);
+        const taxPercent = parseSafe(taxPercentInput?.value);
+        let unitPrice = 0, totalFees = 0, finalValue = 0;
+
+        const data = currentMode === 'gold' ? goldData[currentKarat] : (currentMode === 'silver' ? silverData[currentSilverKarat] : goldData["24k"]);
+        if (data || currentMode === 'zakat') {
+            unitPrice = currentTrade === 'buy' ? parseSafe(data?.sell) : parseSafe(data?.buy);
+            if (currentMode === 'zakat') unitPrice = parseSafe(goldData["24k"]?.sell);
+
+            if (currentTrade === 'buy' && currentMode !== 'zakat') {
+                const base = weight * unitPrice, totalMaking = weight * makingCharge;
+                totalFees = totalMaking + ((base + totalMaking) * (taxPercent / 100));
+                finalValue = base + totalFees;
+                if(resultLabel) resultLabel.innerText = 'إجمالي تكلفة الشراء';
+            } else if (currentMode === 'zakat') {
+                finalValue = (weight * unitPrice) * 0.025;
+                if(resultLabel) resultLabel.innerText = 'مقدار الزكاة الواجبة (2.5%)';
+            } else {
+                finalValue = weight * unitPrice;
+                if(resultLabel) resultLabel.innerText = 'المبلغ الصافي لك';
+            }
+        }
+
+        resEgp.innerText = finalValue.toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        if(resUnitPrice) resUnitPrice.innerText = `${unitPrice.toLocaleString('ar-EG')} ج.م`;
+        if (currentMode === 'zakat' && totalFeesDisplay) {
+            totalFeesDisplay.innerText = weight >= 85 ? "بلغت النصاب الشرعي" : (weight > 0 ? "لم تبلغ النصاب (85ج)" : "0.00 ج.م");
+            totalFeesDisplay.style.color = weight >= 85 ? "#32d74b" : (weight > 0 ? "#ff453a" : "");
+        } else if (totalFeesDisplay) {
+            totalFeesDisplay.innerText = `${Math.round(totalFees).toLocaleString('ar-EG')} ج.م`;
+            totalFeesDisplay.style.color = "";
+        }
+    };
+
+    const updateLiveInfo = () => {
+        const icon = container.querySelector('#live-icon'), label = container.querySelector('#live-label'), priceEl = container.querySelector('#live-price');
+        if (!priceEl) return;
+
+        let displayPrice = 0;
+        const karatName = currentMode === 'gold' ? currentKarat.replace('k', '') : (currentMode === 'zakat' ? '24' : currentSilverKarat);
+        const typeName = currentMode === 'silver' ? 'فضة' : 'عيار';
+        const tradeName = currentTrade === 'buy' ? 'شراء من المحل' : 'بيع للمحل';
+
+        const data = currentMode === 'gold' || currentMode === 'zakat' ? goldData[currentMode === 'zakat' ? '24k' : currentKarat] : silverData[currentSilverKarat];
+
+        if (data) {
+            displayPrice = currentTrade === 'buy' ? parseSafe(data.sell) : parseSafe(data.buy);
+            if (currentMode === 'zakat') displayPrice = parseSafe(data.sell);
+            if(label) label.innerText = `${typeName} ${karatName} (${currentMode === 'zakat' ? 'حساب الزكاة' : tradeName})`;
+            if(icon) icon.src = currentMode === 'silver' ? 'img/silver-icon.png' : 'img/logoo.png';
+        }
+        priceEl.innerText = displayPrice.toLocaleString('ar-EG');
+    };
+
+    const updateTypeSelector = () => {
+        if (!typeSelector) return;
+        typeSelector.innerHTML = '';
+        if (currentMode === 'zakat') {
+            typeSelector.innerHTML = '<div style="padding:15px; color:#8E8E93; font-size:12px; text-align:center; width:100%; border:1px dashed #1c1c1e; border-radius:15px;">نصاب الزكاة يعادل قيمة 85 جرام من الذهب عيار 24</div>';
+            return;
+        }
+        const items = currentMode === 'gold' ?
+            [{id:'24k',label:'24',img:'img/logoo.png'},{id:'22k',label:'22',img:'img/logoo.png'},{id:'21k',label:'21',img:'img/logoo.png'},{id:'18k',label:'18',img:'img/logoo.png'}] :
+            [{id:'999',label:'999',img:'img/silver-icon.png'},{id:'925',label:'925',img:'img/silver-icon.png'},{id:'800',label:'800',img:'img/silver-icon.png'}];
+
+        items.forEach(item => {
+            const activeId = currentMode === 'gold' ? currentKarat : currentSilverKarat;
+            const div = document.createElement('div');
+            div.className = `type-item ${activeId === item.id ? 'active' : ''}`;
+            div.innerHTML = `<span>عيار ${item.label}</span><img src="${item.img}">`;
+            div.onclick = (e) => {
+                e.stopPropagation();
+                if (currentMode === 'gold') currentKarat = item.id; else currentSilverKarat = item.id;
+                updateTypeSelector(); updateLiveInfo(); calculate();
+            };
+            typeSelector.appendChild(div);
+        });
+    };
 
     const loadData = async () => {
         try {
             goldData = await API.getGoldPrices();
             silverData = await API.getSilverPrices();
-            updateLiveInfo();
-            calculate();
-        } catch (e) {
-            console.error("Error loading prices:", e);
-        }
-    };
-
-    window.addEventListener('firebase-refresh', loadData);
-
-    const updateTypeSelector = () => {
-        if (!typeSelector) return;
-        typeSelector.innerHTML = '';
-        if (currentMode === 'gold') {
-            const karats = [
-                { id: '24k', label: 'عيار 24' },
-                { id: '22k', label: 'عيار 22' },
-                { id: '21k', label: 'عيار 21' },
-                { id: '18k', label: 'عيار 18' }
-            ];
-            karats.forEach(k => {
-                const div = document.createElement('div');
-                div.className = `type-item ${currentKarat === k.id ? 'active' : ''}`;
-                div.innerHTML = `<span>${k.label}</span><img src="img/logoo.png">`;
-                div.onclick = () => {
-                    currentKarat = k.id;
-                    updateTypeSelector();
-                    calculate();
-                };
-                typeSelector.appendChild(div);
-            });
-        } else if (currentMode === 'silver') {
-            const types = [
-                { id: '999', label: 'عيار 999' },
-                { id: '925', label: 'عيار 925' },
-                { id: '800', label: 'عيار 800' }
-            ];
-            types.forEach(t => {
-                const div = document.createElement('div');
-                div.className = `type-item ${currentSilverKarat === t.id ? 'active' : ''}`;
-                div.innerHTML = `<span>${t.label}</span><img src="img/silver-icon.png">`;
-                div.onclick = () => {
-                    currentSilverKarat = t.id;
-                    updateTypeSelector();
-                    calculate();
-                };
-                typeSelector.appendChild(div);
-            });
-        }
-    };
-
-    const updateLiveInfo = () => {
-        const icon = document.getElementById('live-icon');
-        const label = document.getElementById('live-label');
-        const price = document.getElementById('live-price');
-        if (!price || !goldData) return;
-
-        if (currentMode === 'gold' || currentMode === 'zakat') {
-            if(icon) icon.src = 'img/logoo.png';
-            if(label) label.innerText = 'سعر عيار 21 اللحظي';
-            price.innerText = goldData["21k"] ? goldData["21k"].sell.toLocaleString() : "0";
-        } else if (silverData) {
-            if(icon) icon.src = 'img/silver-icon.png';
-            if(label) label.innerText = 'سعر الفضة 999 (جرام)';
-            price.innerText = silverData["999"] ? silverData["999"].sell.toLocaleString() : "0";
-        }
-    };
-
-    const calculate = () => {
-        if (!goldData || !resEgp) return;
-
-        const weight = parseFloat(weightInput.value) || 0;
-        const makingCharge = parseFloat(makingChargeInput.value) || 0;
-        const taxPercent = parseFloat(taxPercentInput.value) || 0;
-
-        let unitPrice = 0;
-        let totalFees = 0;
-        let finalEgp = 0;
-
-        if (currentMode === 'gold' && goldData[currentKarat]) {
-            unitPrice = goldData[currentKarat].sell;
-            if (currentTrade === 'buy') {
-                const baseValue = weight * unitPrice;
-                const totalMaking = weight * makingCharge;
-                totalFees = totalMaking + ((baseValue + totalMaking) * (taxPercent / 100));
-                finalEgp = baseValue + totalFees;
-                if(resultLabel) resultLabel.innerText = 'إجمالي تكلفة الشراء';
-            } else {
-                finalEgp = weight * unitPrice;
-                totalFees = 0;
-                if(resultLabel) resultLabel.innerText = 'القيمة عند البيع';
-            }
-        } else if (currentMode === 'silver' && silverData && silverData[currentSilverKarat]) {
-            unitPrice = silverData[currentSilverKarat].sell;
-            if (currentTrade === 'buy') {
-                const baseValue = weight * unitPrice;
-                const totalMaking = weight * makingCharge;
-                totalFees = totalMaking + ((baseValue + totalMaking) * (taxPercent / 100));
-                finalEgp = baseValue + totalFees;
-            } else {
-                finalEgp = weight * unitPrice;
-                totalFees = 0;
-            }
-        } else if (currentMode === 'zakat' && goldData["24k"]) {
-            unitPrice = goldData["24k"].sell;
-            finalEgp = (weight * unitPrice) * 0.025;
-            totalFees = 0;
-            if(resultLabel) resultLabel.innerText = 'مقدار الزكاة الواجبة';
-        }
-
-        resEgp.innerText = finalEgp.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        if(resUnitPrice) resUnitPrice.innerText = `${unitPrice.toLocaleString()} ج.م`;
-        if(totalFeesDisplay) totalFeesDisplay.innerText = `${totalFees.toLocaleString(undefined, { maximumFractionDigits: 0 })} ج.م`;
+            updateLiveInfo(); updateTypeSelector(); calculate();
+        } catch (e) { console.error("Calc Load Error:", e); }
     };
 
     modeTabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            modeTabs.forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
+        tab.onclick = () => {
+            modeTabs.forEach(t => t.classList.remove('active')); tab.classList.add('active');
             currentMode = tab.dataset.mode;
-
-            const tradeSection = document.getElementById('trade-type-section');
+            const tradeSection = container.querySelector('#trade-type-section'), step1Label = container.querySelector('#step-1-label');
             if (currentMode === 'zakat') {
-                if(tradeSection) tradeSection.style.display = 'none';
-                if(chargesSection) chargesSection.style.display = 'none';
+                if(tradeSection) tradeSection.style.display = 'none'; if(chargesSection) chargesSection.style.display = 'none';
+                if(step1Label) step1Label.innerText = 'حساب الزكاة على عيار 24';
             } else {
-                if(tradeSection) tradeSection.style.display = 'block';
-                if(chargesSection) chargesSection.style.display = currentTrade === 'buy' ? 'block' : 'none';
+                if(tradeSection) tradeSection.style.display = 'flex'; if(chargesSection) chargesSection.style.display = currentTrade === 'buy' ? 'block' : 'none';
+                if(step1Label) step1Label.innerText = '1. اختر العيار أو النوع';
             }
-
-            updateTypeSelector();
-            updateLiveInfo();
-            calculate();
-        });
+            updateTypeSelector(); updateLiveInfo(); calculate();
+        };
     });
 
     tradeOptions.forEach(opt => {
-        opt.addEventListener('click', () => {
-            tradeOptions.forEach(o => o.classList.remove('active'));
-            opt.classList.add('active');
+        opt.onclick = () => {
+            tradeOptions.forEach(o => o.classList.remove('active')); opt.classList.add('active');
             currentTrade = opt.dataset.trade;
             if(chargesSection) chargesSection.style.display = currentTrade === 'buy' ? 'block' : 'none';
-            calculate();
-        });
+            updateLiveInfo(); calculate();
+        };
     });
 
     shortcutBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            shortcutBtns.forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            weightInput.value = btn.dataset.val;
+        btn.onclick = () => {
+            shortcutBtns.forEach(b => b.classList.remove('active')); btn.classList.add('active');
+            if(weightInput) { weightInput.value = btn.dataset.val; calculate(); }
+        };
+    });
+
+    if(weightInput) weightInput.oninput = calculate;
+    if(makingChargeInput) makingChargeInput.oninput = calculate;
+    if(taxPercentInput) taxPercentInput.oninput = calculate;
+
+    const btnClear = container.querySelector('#btn-clear');
+    if (btnClear) {
+        btnClear.onclick = () => {
+            if(weightInput) weightInput.value = '1'; if(makingChargeInput) makingChargeInput.value = '0'; if(taxPercentInput) taxPercentInput.value = '0';
+            shortcutBtns.forEach(b => b.classList.remove('active')); if(shortcutBtns[0]) shortcutBtns[0].classList.add('active');
             calculate();
-        });
-    });
-
-    [weightInput, makingChargeInput, taxPercentInput].forEach(input => {
-        if(input) input.addEventListener('input', calculate);
-    });
-
-    const btnCalc = document.getElementById('btn-calculate');
-    if(btnCalc) btnCalc.onclick = calculate;
-
-    const btnClear = document.getElementById('btn-clear');
-    if(btnClear) btnClear.onclick = () => {
-        weightInput.value = '1';
-        makingChargeInput.value = '0';
-        taxPercentInput.value = '0';
-        calculate();
-    };
+        };
+    }
 
     await loadData();
-    updateTypeSelector();
+    window.addEventListener('firebase-refresh', loadData);
+    if(window.injectIcons) window.injectIcons(container);
 };
 
-init();
+window.init_calculator = init_calculator;
+init_calculator();

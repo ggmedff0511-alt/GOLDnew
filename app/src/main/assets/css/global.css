@@ -11,6 +11,7 @@
     --header-height: 65px;
     --bottom-nav-height: 75px;
     --banner-ad-height: 60px;
+    --negative-red: #FF453A;
 }
 
 * {
@@ -24,109 +25,53 @@ html, body {
     color: #fff;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     direction: rtl;
-    width: 100%; height: 100dvh; /* استخدام dvh لضمان التوافق مع ارتفاع المتصفح المتغير */
+    width: 100%; height: 100dvh;
     margin: 0; overflow: hidden;
 }
 
-/* --- Splash Screen --- */
-.splash-container {
-    position: fixed;
-    top: 0; left: 0; width: 100%; height: 100%;
-    background: #000;
-    z-index: 99999;
-    display: flex;
-    flex-direction: column;
-    transition: transform 0.6s ease-in-out, opacity 0.6s ease;
+/* --- نافذة الإعلان الترويجي المطور --- */
+.promo-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+    z-index: 99999; display: none; align-items: center; justify-content: center;
+    padding: 25px;
 }
-
-.splash-hidden {
-    transform: translateY(-100%);
-    opacity: 0;
-    pointer-events: none;
-    visibility: hidden;
+.promo-content {
+    background: #111; width: 100%; max-width: 400px;
+    border-radius: 28px; overflow: hidden; border: 1px solid #2c2c2e;
+    position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
 }
-
-/* --- App Layout --- */
-#app-main-layout {
-    display: none;
-    flex-direction: column;
-    width: 100%;
-    height: 100%;
-    background: #000;
-    position: fixed;
-    top: 0; left: 0;
-    bottom: 0; right: 0;
+.promo-close {
+    position: absolute; top: 15px; right: 15px; width: 32px; height: 32px;
+    background: rgba(0,0,0,0.5); color: #fff; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; z-index: 10; cursor: pointer;
 }
-
-body:not(.splash-active) #app-main-layout {
-    display: flex !important;
+.promo-content img { width: 100%; height: auto; display: block; }
+.promo-footer { padding: 20px; text-align: center; }
+.promo-footer h4 { color: #fff; margin-bottom: 15px; font-size: 18px; }
+#promo-btn {
+    background: var(--gold-gradient); border: none; padding: 12px 30px;
+    border-radius: 12px; font-weight: bold; width: 100%; cursor: pointer; color: #000;
 }
+.animate-pop { animation: promoPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+@keyframes promoPop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-header {
-    height: var(--header-height);
-    background: #000;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 15px;
-    border-bottom: 1px solid var(--border-dark);
-    flex-shrink: 0;
+/* --- الحركات والأنماط العامة --- */
+@keyframes shake {
+    0% { transform: rotate(0); }
+    15% { transform: rotate(15deg); }
+    30% { transform: rotate(-15deg); }
+    45% { transform: rotate(10deg); }
+    60% { transform: rotate(-10deg); }
+    75% { transform: rotate(5deg); }
+    85% { transform: rotate(-5deg); }
+    100% { transform: rotate(0); }
 }
-
-main#app-viewport {
-    flex: 1;
-    overflow-y: auto;
-    background: #000;
-    display: block;
-    width: 100%;
-    -webkit-overflow-scrolling: touch;
+@keyframes pulse {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 69, 58, 0.7); }
+    70% { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(255, 69, 58, 0); }
+    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 69, 58, 0); }
 }
-
-.bottom-nav {
-    height: var(--bottom-nav-height);
-    background: #080808;
-    display: flex;
-    justify-content: space-around;
-    align-items: center;
-    border-top: 1px solid var(--border-dark);
-    flex-shrink: 0;
-}
-
-.nav-item { color: #666; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; cursor: pointer; }
-.nav-item.active { color: var(--primary-gold); }
-
-/* --- Banner Ad Area (محسنة لتظهر دائماً فوق شريط النظام) --- */
-.banner-ad-container {
-    height: calc(var(--banner-ad-height) + env(safe-area-inset-bottom));
-    width: 100%;
-    background: #050505;
-    border-top: 1px solid var(--border-dark);
-    flex-shrink: 0;
-    overflow: hidden;
-    position: relative;
-    display: flex;
-    align-items: flex-start; /* ليكون الإعلان في الجزء العلوي من المساحة */
-    justify-content: center;
-    z-index: 100;
-    padding-bottom: env(safe-area-inset-bottom); /* حماية من شريط نظام أندرويد */
-}
-
-.banner-ad-container img {
-    width: 100%;
-    height: var(--banner-ad-height);
-    object-fit: cover;
-    opacity: 0.9;
-}
-
-.banner-ad-label {
-    position: absolute;
-    top: 4px;
-    left: 8px;
-    background: rgba(0,0,0,0.6);
-    color: #8E8E93;
-    font-size: 9px;
-    padding: 2px 6px;
-    border-radius: 4px;
-    z-index: 2;
-    font-weight: bold;
-}
+.animate-fade-in { animation: fadeIn 0.4s ease forwards; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }

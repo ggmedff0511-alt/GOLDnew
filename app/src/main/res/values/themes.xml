@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.GOLDnew" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
+        <!-- جعل شريط التنقل شفافاً -->
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowTranslucentNavigation">true</item>
+
+        <!-- جعل شريط الحالة (الساعة والبطارية) شفافاً أيضاً لتناسق التصميم -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+
+        <!-- لضمان تمدد الخلفية السوداء للتطبيق خلف الأزرار -->
+        <item name="android:windowBackground">@android:color/black</item>
     </style>
 </resources>

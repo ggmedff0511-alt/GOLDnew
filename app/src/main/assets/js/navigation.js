@@ -2,7 +2,7 @@ import { injectIcons } from './icons.js';
 
 /**
  * محرك التنقل المطور - سهم الذهب
- * تم تحسينه لحل مشكلة "خطأ في تحميل الصفحة" عبر دعم المسارات المطلقة والنسبية
+ * تم تحسينه لدعم الإعلانات البينية (Interstitials) ومنع التخزين المؤقت
  */
 const Navigation = {
     viewport: null,
@@ -24,6 +24,9 @@ const Navigation = {
         if (this.currentScreen === screenName && screenName !== 'home') return;
 
         try {
+            // التعديل الجراحي: فحص وإظهار الإعلان الترويجي عند التنقل
+            this.checkAndShowPromo();
+
             console.log(`Navigation: Loading -> ${screenName}`);
 
             if (pushState && this.currentScreen !== screenName) {
@@ -36,29 +39,32 @@ const Navigation = {
                 this.screenStyle.href = `css/${screenName}.css`;
             }
 
-            // محاولة التحميل باستخدام XMLHttpRequest (أكثر استقراراً للملفات المحلية)
             const html = await this.fetchPage(`screens/${screenName}.html`);
-
             this.viewport.innerHTML = html;
             injectIcons(this.viewport);
 
             await this.loadScreenScript(screenName);
-
             this.updateActiveNavItem(screenName);
             this.viewport.scrollTop = 0;
 
             return true;
         } catch (error) {
             console.error('Navigation Error:', error);
-            this.viewport.innerHTML = `
-                <div style="color:#FFB800; text-align:center; padding:50px; font-weight:bold;">
-                    <div style="font-size: 40px; margin-bottom: 10px;">⚠️</div>
-                    خطأ في تحميل الصفحة: ${screenName}
-                    <br>
-                    <button onclick="location.reload()" style="margin-top:20px; background:#FFB800; border:none; padding:10px 20px; border-radius:8px; font-weight:bold; color:black;">تحديث</button>
-                </div>`;
             return false;
         }
+    },
+
+    checkAndShowPromo: function() {
+        try {
+            const cached = localStorage.getItem('gold_arrow_raw_data_v30');
+            if (cached) {
+                const data = JSON.parse(cached);
+                const promo = data.promotion || (data.live_data ? data.live_data.promotion : null);
+                if (promo && promo.show) {
+                    window.dispatchEvent(new CustomEvent('show-promo', { detail: promo }));
+                }
+            }
+        } catch (e) { console.error("Promo Check Error:", e); }
     },
 
     fetchPage: function(url) {
@@ -67,19 +73,10 @@ const Navigation = {
             xhr.open('GET', url, true);
             xhr.onreadystatechange = function() {
                 if (xhr.readyState === 4) {
-                    // في الملفات المحلية، الحالة 0 تعني نجاح أيضاً
-                    if (xhr.status === 200 || xhr.status === 0) {
-                        if (xhr.responseText.length > 10) {
-                            resolve(xhr.responseText);
-                        } else {
-                            reject(new Error("Empty response"));
-                        }
-                    } else {
-                        reject(new Error("Failed to load page"));
-                    }
+                    if (xhr.status === 200 || xhr.status === 0) resolve(xhr.responseText);
+                    else reject(new Error("Failed to load page"));
                 }
             };
-            xhr.onerror = () => reject(new Error("Network Error"));
             xhr.send();
         });
     },
@@ -87,11 +84,6 @@ const Navigation = {
     loadScreenScript: function(screenName) {
         return new Promise((resolve) => {
             const funcName = `init_${screenName.replace(/-/g, '_')}`;
-            if (typeof window[funcName] === 'function') {
-                window[funcName]();
-                resolve();
-                return;
-            }
             const script = document.createElement('script');
             script.src = `js/${screenName}.js`;
             script.type = 'module';

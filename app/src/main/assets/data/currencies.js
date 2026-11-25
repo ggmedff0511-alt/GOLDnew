@@ -1,6 +1,6 @@
 /**
  * قاعدة بيانات العملات الديناميكية - سهم الذهب
- * التصنيفات: major, arabic, foreign, asia, europe, africa, crypto
+ * التصنيفات: major, arabic, foreign, asia, europe, africa
  */
 export const currencyDb = [
     // عملات رئيسية وأجنبية
@@ -25,10 +25,5 @@ export const currencyDb = [
 
     // عملات أفريقية
     { code: 'ZAR', name: 'راند جنوب أفريقيا', nameEn: 'South African Rand', symbol: 'R', country: 'جنوب أفريقيا', flag: 'https://flagcdn.com/w80/za.png', cat: ['africa'] },
-    { code: 'NGN', name: 'نايرا نيجيرية', nameEn: 'Nigerian Naira', symbol: '₦', country: 'نيجيريا', flag: 'https://flagcdn.com/w80/ng.png', cat: ['africa'] },
-
-    // عملات رقمية
-    { code: 'BTC', name: 'بيتكوين', nameEn: 'Bitcoin', symbol: '₿', country: 'عملة رقمية', flag: 'https://cdn-icons-png.flaticon.com/512/5968/5968260.png', cat: ['crypto'] },
-    { code: 'ETH', name: 'إيثيريوم', nameEn: 'Ethereum', symbol: 'Ξ', country: 'عملة رقمية', flag: 'https://cdn-icons-png.flaticon.com/512/7016/7016523.png', cat: ['crypto'] },
-    { code: 'USDT', name: 'تيذر', nameEn: 'Tether', symbol: '₮', country: 'عملة رقمية', flag: 'https://cdn-icons-png.flaticon.com/512/825/825508.png', cat: ['crypto'] }
+    { code: 'NGN', name: 'نايرا نيجيرية', nameEn: 'Nigerian Naira', symbol: '₦', country: 'نيجيريا', flag: 'https://flagcdn.com/w80/ng.png', cat: ['africa'] }
 ];
