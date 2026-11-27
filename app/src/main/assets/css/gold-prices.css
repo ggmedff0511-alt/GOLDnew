@@ -1,7 +1,8 @@
-/* تنسيق صفحة أسعار الذهب التفصيلية */
+/* تنسيق صفحة أسعار الذهب التفصيلية - سهم الذهب v28.0 */
 .home-container {
     padding: 15px;
     direction: rtl;
+    background-color: #000;
 }
 
 .section-title-row {
@@ -22,63 +23,69 @@
 
 .gold-prices-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr); /* كارتين بجانب بعض بكل صف */
+    grid-template-columns: repeat(2, 1fr);
     gap: 12px;
 }
 
 .gold-price-card {
     background: #0C0C0C;
     border: 1px solid #1C1C1E;
-    border-radius: 18px;
-    padding: 16px 10px;
+    border-radius: 20px;
+    padding: 12px 8px;
     text-align: center;
     transition: 0.3s;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    box-shrink: 0;
-    min-height: 125px; /* يضمن مساحة كافية للمحتويات دون تداخل */
+    justify-content: space-between;
+    min-height: 160px; /* زيادة الارتفاع لاستيعاب خانة عالمي */
     box-sizing: border-box;
 }
 
 .gold-price-card.active {
     border: 1px solid var(--primary-gold);
+    background: rgba(255, 184, 0, 0.02);
 }
 
 .carat-txt {
-    font-size: 14px;
+    font-size: 13px;
+    font-weight: 700;
     color: #8E8E93;
+    margin-bottom: 5px;
+}
+
+.price-details-box {
+    background: rgba(28, 28, 30, 0.5);
+    border-radius: 12px;
+    padding: 8px;
+    width: 100%;
+}
+
+.sell-val, .buy-val {
+    font-family: 'monospace', sans-serif; /* لضمان ثبات عرض الأرقام */
+}
+
+.global-val {
+    color: #666;
+    font-size: 9px;
     display: block;
-    margin: 4px 0;
-}
-
-.price-val-group {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 4px;
-    margin: 4px 0;
-}
-
-.val {
-    font-size: 20px;
-    font-weight: bold;
-    color: #FFF;
-    white-space: nowrap;
-}
-
-.curr {
-    font-size: 11px;
-    color: #8E8E93;
+    margin-top: 2px;
 }
 
 .chg {
-    font-size: 11px;
-    display: block;
-    margin-top: 4px;
-    white-space: nowrap;
+    font-size: 10px;
+    font-weight: bold;
+    margin-top: 6px;
+    padding: 2px 8px;
+    border-radius: 6px;
 }
 
-.positive { color: #34C759; }
-.negative { color: #FF3B30; }
+.chg.positive { color: #34C759; background: rgba(52, 199, 89, 0.1); }
+.chg.negative { color: #FF3B30; background: rgba(255, 59, 48, 0.1); }
+
+/* تحسين استجابة الواجهة للشاشات الصغيرة */
+@media (max-width: 350px) {
+    .gold-prices-grid { gap: 8px; }
+    .val { font-size: 16px; }
+    .carat-txt { font-size: 11px; }
+}

@@ -1,9 +1,8 @@
 import API from './api.js';
 
 /**
- * محرك الحاسبة الذكية - سهم الذهب (نسخة 15.4.0)
- * إصلاح جراحي: تفعيل كارت السعر اللحظي ليتغير ديناميكياً مع العيار المختار
- * وظيفة الكارت السفلي: عرض وتأكيد السعر المرجعي المستخدم في الحسابات حالياً
+ * محرك الحاسبة الذكية - سهم الذهب (نسخة 15.5.0)
+ * تحديث جراحي: توحيد عرض النتائج بدون كسور عشرية بناءً على طلب المستخدم
  */
 
 const parseSafe = (val) => {
@@ -62,10 +61,12 @@ export const init_calculator = async function() {
             }
         }
 
-        resEgp.innerText = finalValue.toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        if(resUnitPrice) resUnitPrice.innerText = `${unitPrice.toLocaleString('ar-EG')} ج.م`;
+        // تعديل جراحي: تقريب النتيجة النهائية وإزالة الكسور العشرية
+        resEgp.innerText = Math.round(finalValue).toLocaleString('ar-EG');
+        if(resUnitPrice) resUnitPrice.innerText = `${Math.round(unitPrice).toLocaleString('ar-EG')} ج.م`;
+
         if (currentMode === 'zakat' && totalFeesDisplay) {
-            totalFeesDisplay.innerText = weight >= 85 ? "بلغت النصاب الشرعي" : (weight > 0 ? "لم تبلغ النصاب (85ج)" : "0.00 ج.م");
+            totalFeesDisplay.innerText = weight >= 85 ? "بلغت النصاب الشرعي" : (weight > 0 ? "لم تبلغ النصاب (85ج)" : "0 ج.م");
             totalFeesDisplay.style.color = weight >= 85 ? "#32d74b" : (weight > 0 ? "#ff453a" : "");
         } else if (totalFeesDisplay) {
             totalFeesDisplay.innerText = `${Math.round(totalFees).toLocaleString('ar-EG')} ج.م`;
@@ -74,7 +75,8 @@ export const init_calculator = async function() {
     };
 
     const updateLiveInfo = () => {
-        const icon = container.querySelector('#live-icon'), label = container.querySelector('#live-label'), priceEl = container.querySelector('#live-price');
+        const icon = container.querySelector('#live-icon'), priceEl = container.querySelector('#live-price');
+        const label = container.querySelector('#live-label');
         if (!priceEl) return;
 
         let displayPrice = 0;
@@ -90,7 +92,8 @@ export const init_calculator = async function() {
             if(label) label.innerText = `${typeName} ${karatName} (${currentMode === 'zakat' ? 'حساب الزكاة' : tradeName})`;
             if(icon) icon.src = currentMode === 'silver' ? 'img/silver-icon.png' : 'img/logoo.png';
         }
-        priceEl.innerText = displayPrice.toLocaleString('ar-EG');
+        // تقريب السعر اللحظي في الحاسبة
+        priceEl.innerText = Math.round(displayPrice).toLocaleString('ar-EG');
     };
 
     const updateTypeSelector = () => {
@@ -100,15 +103,27 @@ export const init_calculator = async function() {
             typeSelector.innerHTML = '<div style="padding:15px; color:#8E8E93; font-size:12px; text-align:center; width:100%; border:1px dashed #1c1c1e; border-radius:15px;">نصاب الزكاة يعادل قيمة 85 جرام من الذهب عيار 24</div>';
             return;
         }
+
         const items = currentMode === 'gold' ?
-            [{id:'24k',label:'24',img:'img/logoo.png'},{id:'22k',label:'22',img:'img/logoo.png'},{id:'21k',label:'21',img:'img/logoo.png'},{id:'18k',label:'18',img:'img/logoo.png'}] :
-            [{id:'999',label:'999',img:'img/silver-icon.png'},{id:'925',label:'925',img:'img/silver-icon.png'},{id:'800',label:'800',img:'img/silver-icon.png'}];
+            [
+                {id:'24k',label:'24',img:'img/logoo.png'},
+                {id:'22k',label:'22',img:'img/logoo.png'},
+                {id:'21k',label:'21',img:'img/logoo.png'},
+                {id:'18k',label:'18',img:'img/logoo.png'},
+                {id:'14k',label:'14',img:'img/logoo.png'},
+                {id:'12k',label:'12',img:'img/logoo.png'}
+            ] :
+            [
+                {id:'999',label:'999',img:'img/silver-icon.png'},
+                {id:'925',label:'925',img:'img/silver-icon.png'},
+                {id:'800',label:'800',img:'img/silver-icon.png'}
+            ];
 
         items.forEach(item => {
             const activeId = currentMode === 'gold' ? currentKarat : currentSilverKarat;
             const div = document.createElement('div');
             div.className = `type-item ${activeId === item.id ? 'active' : ''}`;
-            div.innerHTML = `<span>عيار ${item.label}</span><img src="${item.img}">`;
+            div.innerHTML = `<span>عيار ${item.label}</span><img src="${item.flag || item.img}">`;
             div.onclick = (e) => {
                 e.stopPropagation();
                 if (currentMode === 'gold') currentKarat = item.id; else currentSilverKarat = item.id;

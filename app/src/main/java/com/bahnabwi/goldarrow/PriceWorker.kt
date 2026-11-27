@@ -14,7 +14,7 @@ import org.json.JSONObject
 
 /**
  * محرك مراقبة الأسعار في الخلفية - سهم الذهب v31.0
- * يعمل هذا المحرك كل 15 دقيقة حتى لو التطبيق مغلق لمراقبة التغيرات
+ * تحديث جراحي: توحيد منطق التخلص من الكسور العشرية في التنبيهات ليتطابق مع الواجهة
  */
 class PriceWorker(appContext: Context, workerParams: WorkerParameters) :
     CoroutineWorker(appContext, workerParams) {
@@ -24,57 +24,45 @@ class PriceWorker(appContext: Context, workerParams: WorkerParameters) :
             val sharedPrefs = applicationContext.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
             val isEnabled = sharedPrefs.getBoolean(MainActivity.KEY_NOTIF_ENABLED, true)
             
-            // التوقف إذا كان المستخدم معطلاً للتنبيهات من الإعدادات
             if (!isEnabled) return Result.success()
 
-            // جلب أحدث البيانات من Firebase
             val database = FirebaseDatabase.getInstance()
             val ref = database.getReference("live_data")
             val snapshot = ref.get().await()
             val data = snapshot.value ?: return Result.success()
 
             val liveData = try {
-                val jsonStr = when (data) {
-                    is Map<*, *> -> JSONObject(data as Map<*, *>).toString()
-                    is List<*> -> org.json.JSONArray(data).toString()
-                    else -> JSONObject().put("value", data).toString()
-                }
-                JSONObject(jsonStr)
-            } catch (e: Exception) { return Result.failure() }
+                val map = data as? Map<*, *>
+                if (map != null) JSONObject(map) else JSONObject()
+            } catch (e: Exception) { 
+                Log.e("PriceWorker", "Data conversion error", e)
+                Result.failure() 
+            }
+            
+            if (liveData !is JSONObject) return Result.failure()
 
-            val gold = liveData.optJSONObject("gold") ?: liveData
-            val silver = liveData.optJSONObject("silver") ?: JSONObject()
-            val currencies = liveData.optJSONObject("currencies") ?: JSONObject()
-
-            // 1. مراقبة الذهب (عيار 21)
+            // 1. مراقبة الذهب (عيار 21) - استخدام السعر الصحيح بدون كسور
             val newPrice21 = extractPrice21(liveData)
             val lastPrice21 = sharedPrefs.getInt(MainActivity.KEY_LAST_PRICE, 0)
-            if (newPrice21 > 0 && lastPrice21 != 0 && lastPrice21 != newPrice21) {
+            
+            if (newPrice21 > 0 && lastPrice21 != 0 && Math.abs(newPrice21 - lastPrice21) >= 5) {
                 val direction = if (newPrice21 > lastPrice21) "ارتفاع 📈" else "انخفاض 📉"
-                sendNotification("أسعار الذهب بمصر 🇪🇬", "تغير سعر عيار 21 ليصبح: $newPrice21 جنيه ($direction)", 8001)
+                sendNotification("تحديث سعر الذهب 🇪🇬", "سعر عيار 21 الآن: $newPrice21 ج.م ($direction)", 8001)
+                sharedPrefs.edit().putInt(MainActivity.KEY_LAST_PRICE, newPrice21).apply()
+            } else if (lastPrice21 == 0 && newPrice21 > 0) {
+                sharedPrefs.edit().putInt(MainActivity.KEY_LAST_PRICE, newPrice21).apply()
             }
-            sharedPrefs.edit().putInt(MainActivity.KEY_LAST_PRICE, newPrice21).apply()
 
-            // 2. مراقبة أونصة الذهب عالمياً
+            // 2. مراقبة أونصة الذهب عالمياً (رقم صحيح)
+            val gold = liveData.optJSONObject("gold") ?: liveData
             val newOunce = parseToDouble(gold.opt("ounce") ?: liveData.opt("ounce")).toInt()
             val lastOunce = sharedPrefs.getInt(MainActivity.KEY_LAST_OUNCE, 0)
             if (newOunce > 100 && lastOunce != 0 && Math.abs(newOunce - lastOunce) >= 2) {
                 sendNotification("تحديث الذهب عالمياً 🌍", "سعر الأونصة الآن: $newOunce دولار", 8002)
+                sharedPrefs.edit().putInt(MainActivity.KEY_LAST_OUNCE, newOunce).apply()
+            } else if (lastOunce == 0 && newOunce > 0) {
+                sharedPrefs.edit().putInt(MainActivity.KEY_LAST_OUNCE, newOunce).apply()
             }
-            sharedPrefs.edit().putInt(MainActivity.KEY_LAST_OUNCE, newOunce).apply()
-
-            // 3. مراقبة الفضة عالمياً
-            val newSilverOunce = parseToDouble(silver.opt("ounce") ?: liveData.opt("silver_ounce"))
-            val lastSilverOunce = sharedPrefs.getFloat(MainActivity.KEY_LAST_SILVER_OUNCE, 0f)
-            if (newSilverOunce > 5 && lastSilverOunce != 0f && Math.abs(lastSilverOunce - newSilverOunce) > 0.10) {
-                sendNotification("تحديث الفضة عالمياً ⚪", "سعر أونصة الفضة: $newSilverOunce دولار", 8003)
-            }
-            sharedPrefs.edit().putFloat(MainActivity.KEY_LAST_SILVER_OUNCE, newSilverOunce.toFloat()).apply()
-
-            // 4. مراقبة العملات (الدولار والريال واليورو)
-            checkCurrencyChange("USD", "الدولار 💵", currencies, sharedPrefs)
-            checkCurrencyChange("SAR", "الريال السعودي 🇸🇦", currencies, sharedPrefs)
-            checkCurrencyChange("EUR", "اليورو 🇪🇺", currencies, sharedPrefs)
 
             Result.success()
         } catch (e: Exception) {
@@ -83,28 +71,28 @@ class PriceWorker(appContext: Context, workerParams: WorkerParameters) :
         }
     }
 
-    private fun checkCurrencyChange(code: String, name: String, currencies: JSONObject, prefs: android.content.SharedPreferences) {
-        try {
-            val currencyObj = currencies.optJSONObject(code) ?: return
-            val newPrice = parseToDouble(currencyObj.opt("sell"))
-            val key = "last_price_$code"
-            val lastPrice = prefs.getFloat(key, 0f)
-
-            if (newPrice > 0 && lastPrice != 0f && Math.abs(newPrice - lastPrice) > 0.05) {
-                sendNotification("تحديث سعر $name", "سعر البيع الآن: $newPrice جنيه", 8100 + code.hashCode())
-            }
-            prefs.edit().putFloat(key, newPrice.toFloat()).apply()
-        } catch (e: Exception) { }
-    }
-
+    /**
+     * استخراج سعر عيار 21 مع التخلص من الكسور العشرية (تعديل جراحي)
+     */
     private fun extractPrice21(liveData: JSONObject): Int {
         val gold = liveData.optJSONObject("gold") ?: liveData
+        
         val k21 = gold.optJSONObject("21k")
         if (k21 != null) {
             val sell = k21.opt("sell")
             if (sell is Number) return sell.toInt()
-            if (sell is String) return sell.replace(Regex("[^0-9]"), "").toIntOrNull() ?: 0
+            // استخدام parseToDouble لضمان معالجة النقطة العشرية قبل التحويل لرقم صحيح
+            if (sell is String) return parseToDouble(sell).toInt()
         }
+        
+        val ounce = parseToDouble(gold.opt("ounce"))
+        val saghaUsd = parseToDouble(gold.opt("usd_sell") ?: gold.opt("usd"))
+        
+        if (ounce > 0 && saghaUsd > 0) {
+            val gram24 = (ounce / 31.1034768) * saghaUsd
+            return (gram24 * 21 / 24).toInt()
+        }
+        
         return 0
     }
 
@@ -115,32 +103,23 @@ class PriceWorker(appContext: Context, workerParams: WorkerParameters) :
     }
 
     private fun sendNotification(title: String, message: String, id: Int) {
-        // حفظ في سجل التنبيهات داخل التطبيق
         NotificationHelper.logNotification(applicationContext, title, message)
-
         val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val intent = Intent(applicationContext, MainActivity::class.java).apply { 
             addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             putExtra("open_screen", "notifications") 
         }
-        
         val pendingIntent = PendingIntent.getActivity(
-            applicationContext, 
-            id + System.currentTimeMillis().toInt(), 
-            intent, 
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            applicationContext, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-
         val notification = NotificationCompat.Builder(applicationContext, GoldArrowApp.CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(message)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
-
         notificationManager.notify(id, notification)
     }
 }

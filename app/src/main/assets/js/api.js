@@ -1,6 +1,6 @@
 /**
- * محرك البيانات العالمي المتطور - سهم الذهب (النسخة 27.5.0)
- * تحديث: تطوير نظام جلب الأخبار وترتيبها تلقائياً
+ * محرك البيانات العالمي المتطور - سهم الذهب (النسخة 28.0.0)
+ * تحديث: توحيد معادلات حساب الذهب وتوزيع التغير السعري بنسب متساوية
  */
 
 const CACHE_KEYS = {
@@ -68,78 +68,109 @@ const API = {
     getGoldPrices: async function() {
         const g = liveData.gold || {};
         const ounce = this.parsePrice(g.ounce || 0);
-        const usd = this.parsePrice(g.usd_sell || g.usd || 0);
-        const gram24_fair = (ounce > 0 && usd > 0) ? (ounce * usd) / 31.103 : 0;
-        const res = { ounce, usd_sell: usd };
-        const ratios = { "24k": 1.0, "22k": 22/24, "21k": 21/24, "18k": 18/24, "14k": 14/24, "12k": 12/24 };
+        const saghaUsd = this.parsePrice(g.usd_sell || g.usd || 0);
+        const bankUsd = this.parsePrice(g.usd_bank || (liveData.currencies && liveData.currencies.USD ? liveData.currencies.USD.sell : saghaUsd));
+        const troyOunceGram = 31.1034768;
 
-        const getSourceSell = (obj) => (typeof obj === 'object' && obj !== null) ? obj.sell || obj.price || 0 : obj || 0;
-        const raw21 = this.parsePrice(getSourceSell(g["21k"] || g["21"]));
-        const fair21 = gram24_fair * (21/24);
-        const useLocalReference = raw21 > 0 && Math.abs(raw21 - fair21) / fair21 < 0.25;
+        const gram24_sell = (ounce > 0 && saghaUsd > 0) ? (ounce / troyOunceGram) * saghaUsd : 0;
+        const gram24_global = (ounce > 0 && bankUsd > 0) ? (ounce / troyOunceGram) * bankUsd : 0;
+
+        const res = {
+            ounce: Math.round(ounce),
+            usd_sell: Math.round(saghaUsd),
+            usd_bank: Math.round(bankUsd),
+            bank_label: (bankUsd === saghaUsd) ? "عالمي (سوق)" : "عالمي (بنك)"
+        };
+
+        const ratios = { "24k": 1.0, "22k": 22/24, "21k": 21/24, "18k": 18/24, "14k": 14/24, "12k": 12/24 };
+        let changeSource = g["24k"] || g["24"] || {};
+        let change24Val = parseFloat(String(changeSource.change || "0").replace(/[^\d.-]/g, '')) || 0;
+        let isNeg = !!changeSource.negative;
 
         Object.keys(ratios).forEach(k => {
-            const shortK = k.replace('k', '');
-            let source = g[k] || g[shortK] || liveData[k] || liveData[shortK];
-            let sourceObj = (typeof source === 'object' && source !== null) ? source : {};
-            let fair = gram24_fair * ratios[k];
-            let sell = this.parsePrice(sourceObj.sell || sourceObj.price || (typeof source !== 'object' ? source : 0));
-            let referenceSell = useLocalReference ? (raw21 * (ratios[k] / (21/24))) : fair;
-            if (sell === 0 || (Math.abs(sell - referenceSell) / referenceSell > 0.15)) sell = referenceSell;
-            let buy = this.parsePrice(sourceObj.buy);
-            if (!buy || buy >= (sell - 2) || buy < (sell * 0.85)) {
-                let spread = (k === "24k" || k === "21k" || k === "22k") ? 50 : 40;
-                buy = sell - spread;
-            }
-            res[k] = { sell: parseFloat(sell.toFixed(2)), buy: parseFloat(buy.toFixed(2)), change: String(sourceObj.change || "0"), negative: !!sourceObj.negative };
+            const ratio = ratios[k];
+            let sell = gram24_sell * ratio;
+            let buy = Math.max(0, sell - 50);
+            let global = gram24_global * ratio;
+            let caratChange = change24Val * ratio;
+
+            // توحيد إشارة التغير (تعديل جراحي)
+            let changeText = (caratChange > 0 ? "+" : "") + caratChange.toFixed(1);
+            if (caratChange === 0 && change24Val === 0) changeText = "0";
+
+            res[k] = {
+                sell: Math.round(sell),
+                buy: Math.round(buy),
+                global: Math.round(global),
+                change: changeText,
+                negative: caratChange < 0 || (caratChange === 0 && isNeg)
+            };
         });
-        res.gold_pound = this.parsePrice(g.gold_pound || g.pound) || (res["21k"].sell * 8);
+
+        // جنيه الذهب - توحيد إشارة التغير (تعديل جراحي)
+        let gpChangeVal = change24Val * (21/24) * 8;
+        res.gold_pound = Math.round(res["21k"].sell * 8);
+        res.gold_pound_buy = Math.round(res["21k"].buy * 8);
+        res.gold_pound_change = (gpChangeVal > 0 ? "+" : "") + gpChangeVal.toFixed(1);
+
         return res;
     },
 
     getNews: async function() {
-        // البحث عن عقدة news في الجذر أو داخل الفروع (لأقصى توافق)
         let newsData = liveData.news;
-
-        // إذا لم تكن في الجذر، ابحث عنها داخل live_data (في حال كانت البنية مختلفة)
         if (!newsData && liveData.live_data) newsData = liveData.live_data.news;
-
         if (!newsData) return [];
-
-        let articles = [];
-        if (Array.isArray(newsData)) {
-            articles = [...newsData];
-        } else {
-            // تحويل الكائن (IDs) إلى مصفوفة مع الحفاظ على المعرف للترتيب
-            articles = Object.keys(newsData).map(key => ({
-                id: key,
-                ...newsData[key]
-            }));
-            // الترتيب حسب المعرف (Firebase Push IDs مرتبة زمنياً) من الأحدث للأقدم
-            articles.sort((a, b) => b.id.localeCompare(a.id));
-        }
-
+        let articles = Array.isArray(newsData) ? [...newsData] : Object.keys(newsData).map(key => ({ id: key, ...newsData[key] }));
+        articles.sort((a, b) => b.id.localeCompare(a.id));
         return articles;
     },
 
     getSilverPrices: async function() {
+        // تعديل جراحي: ضمان استقبال بيانات الفضة من الفايربيس (لوحة التحكم) بشكل لحظي
         const s = liveData.silver || {};
         const gold = await this.getGoldPrices();
-        const ounce = this.parsePrice(s.ounce || 0);
+
+        // دعم قراءة الأونصة كقيمة مباشرة أو داخل كائن لمرونة التحكم من الفايربيس
+        const ounce = this.parsePrice(s.ounce || (typeof s !== 'object' ? s : 0));
         const usd = gold.usd_sell || 0;
-        const gram999_calc = (ounce * usd) / 31.103;
-        const res = { ounce, silver_pound: gram999_calc * 8, usd_sell: usd };
+        const gram999_calc = (ounce * usd) / 31.1034768;
+
+        // استلام حالة التغير (صعود/هبوط/استقرار) من الفايربيس
+        const changeText = s.change || "استقرار";
+        const isNeg = !!s.negative;
+
+        const res = {
+            ounce: Math.round(ounce),
+            silver_pound: Math.round(gram999_calc * 8),
+            usd_sell: Math.round(usd),
+            change: changeText,
+            negative: isNeg
+        };
+
         const ratios = { "999": 1.0, "925": 0.925, "800": 0.8 };
         Object.keys(ratios).forEach(k => {
-            let source = s[k] || {};
-            let sell = this.parsePrice(source.sell || source) || (gram999_calc * ratios[k]);
-            let buy = this.parsePrice(source.buy) || (sell * 0.97);
-            res[k] = { sell: parseFloat(sell.toFixed(2)), buy: parseFloat(buy.toFixed(2)) };
+            // الأفضلية للقيم المباشرة من الفايربيس لكل عيار، وإلا يتم الحساب آلياً
+            let sell = this.parsePrice(s[k]?.sell || s[k]) || (gram999_calc * ratios[k]);
+            res[k] = {
+                sell: Math.round(sell),
+                buy: Math.round(sell - 2),
+                change: changeText,
+                negative: isNeg
+            };
         });
         return res;
     },
 
-    getCurrencyRates: async function() { return liveData.currencies || {}; },
+    getCurrencyRates: async function() {
+        const rates = liveData.currencies || {};
+        Object.keys(rates).forEach(code => {
+            if (rates[code] && typeof rates[code] === 'object') {
+                rates[code].buy = Math.round(this.parsePrice(rates[code].buy));
+                rates[code].sell = Math.round(this.parsePrice(rates[code].sell));
+            }
+        });
+        return rates;
+    },
     getAppCurrency: function() { return localStorage.getItem(CACHE_KEYS.CURRENCY) || 'EGP'; },
     getGlobalIndicators: async function() {
         try {

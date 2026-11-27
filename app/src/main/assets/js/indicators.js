@@ -1,13 +1,19 @@
 import API from './api.js';
 
 /**
- * محرك شاشة المؤشرات والأسهم - نسخة التحديث التلقائي (كل 15 دقيقة)
+ * محرك شاشة المؤشرات والأسهم - نسخة التحديث التلقائي
+ * تم الإصلاح: منع الاستدعاء التلقائي لضمان وجود الحاوية في DOM قبل التنفيذ
  */
 let refreshInterval = null;
 
 export const init = async function() {
     const listContainer = document.getElementById('indicators-list');
-    if (!listContainer) return;
+
+    // تعديل جراحي: التأكد من وجود الحاوية في الشاشة الحالية لتجنب فشل التحميل
+    if (!listContainer) {
+        console.warn("Indicators container not found in DOM.");
+        return;
+    }
 
     const safeFormat = (val, decimals = 2) => {
         if (!val) return null;
@@ -17,9 +23,9 @@ export const init = async function() {
 
     const loadData = async () => {
         try {
-            // إظهار حالة التحديث فقط إذا كانت القائمة فارغة
-            if (listContainer.innerHTML === '' || listContainer.querySelector('.placeholder-card')) {
-                listContainer.innerHTML = '<div style="text-align:center; padding:50px; color:#8E8E93;">جاري تحميل المؤشرات...</div>';
+            // إظهار حالة التحميل للمستخدم عند فتح الشاشة
+            if (listContainer.innerHTML.includes('placeholder-card') || listContainer.innerHTML === '') {
+                listContainer.innerHTML = '<div style="text-align:center; padding:50px; color:#8E8E93;">جاري تحميل المؤشرات العالمية...</div>';
             }
 
             const goldData = await API.getGoldPrices();
@@ -59,23 +65,17 @@ export const init = async function() {
             ];
 
             renderIndicators(listContainer, indicatorsData);
-            console.log("Indicators updated successfully at:", new Date().toLocaleTimeString());
         } catch (e) {
-            console.error("Indicators Error:", e);
+            console.error("Indicators Load Error:", e);
+            listContainer.innerHTML = '<div style="text-align:center; padding:50px; color:#FF453A;">فشل تحميل البيانات، تأكد من الاتصال بالإنترنت</div>';
         }
     };
 
-    // التشغيل الأول
     await loadData();
 
-    // إعداد التحديث التلقائي كل 15 دقيقة
+    // التحديث التلقائي كل 15 دقيقة
     if (refreshInterval) clearInterval(refreshInterval);
-    refreshInterval = setInterval(() => {
-        console.log("Auto-refreshing global indicators...");
-        loadData();
-    }, 900000);
-
-    window.onFirebaseRefresh = () => loadData();
+    refreshInterval = setInterval(loadData, 900000);
 };
 
 function renderIndicators(container, data) {
@@ -108,5 +108,5 @@ function renderIndicators(container, data) {
     if (window.injectIcons) window.injectIcons(container);
 }
 
+// تعديل جراحي: ربط الدالة بـ window ليتمكن محرك Navigation من تشغيلها فور تحميل الشاشة
 window.init_indicators = init;
-init();

@@ -179,8 +179,9 @@ class MainActivity : ComponentActivity() {
                     }
                 } catch (e: Exception) { "{}" }
 
-                checkPriceChangeAndNotify(jsonStr)
-                checkNewsRecursively(JSONObject(jsonStr))
+                val liveDataObj = JSONObject(jsonStr)
+                checkPriceChangeAndNotify(liveDataObj)
+                checkNewsRecursively(liveDataObj)
 
                 val encodedData = Base64.encodeToString(jsonStr.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
                 lastFirebaseDataEncoded = encodedData
@@ -228,41 +229,63 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) { }
     }
 
-    private fun checkPriceChangeAndNotify(jsonStr: String) {
+    /**
+     * التحقق من تغير السعر وإرسال تنبيه - يستخدم المنطق الموحد (عيار 21)
+     */
+    private fun checkPriceChangeAndNotify(liveData: JSONObject) {
         try {
             val sharedPrefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             if (!sharedPrefs.getBoolean(KEY_NOTIF_ENABLED, true)) return
-            val liveData = JSONObject(jsonStr)
+            
             val gold = liveData.optJSONObject("gold") ?: liveData
+            
+            // 1. مراقبة الأونصة العالمية
             val ounceVal = gold.opt("ounce") ?: liveData.opt("ounce")
             val newOunce = parseToDouble(ounceVal).toInt()
             val lastOunce = sharedPrefs.getInt(KEY_LAST_OUNCE, 0)
-            if (newOunce > 100 && lastOunce != 0 && lastOunce != newOunce) {
-                sendUrgentNotification("تغير الأونصة عالمياً 📈", "سعر الأونصة الآن: $newOunce دولار", 7002)
-                NotificationHelper.logNotification(this, "تغير الأونصة عالمياً 📈", "سعر الأونصة الآن: $newOunce دولار")
+            if (newOunce > 100 && lastOunce != 0 && Math.abs(newOunce - lastOunce) >= 2) {
+                sendUrgentNotification("تحديث الذهب عالمياً 🌍", "سعر الأونصة الآن: $newOunce دولار", 7002)
+                NotificationHelper.logNotification(this, "تحديث الذهب عالمياً 🌍", "سعر الأونصة الآن: $newOunce دولار")
+                sharedPrefs.edit().putInt(KEY_LAST_OUNCE, newOunce).apply()
+            } else if (lastOunce == 0 && newOunce > 0) {
+                sharedPrefs.edit().putInt(KEY_LAST_OUNCE, newOunce).apply()
             }
-            sharedPrefs.edit().putInt(KEY_LAST_OUNCE, newOunce).apply()
+            
+            // 2. مراقبة عيار 21 (المعادلة الموحدة)
             val newPrice21 = extractPrice21(liveData)
             val lastPrice21 = sharedPrefs.getInt(KEY_LAST_PRICE, 0)
-            if (newPrice21 > 0 && lastPrice21 != 0 && lastPrice21 != newPrice21) {
-                sendUrgentNotification("تغير أسعار الذهب بمصر 🇪🇬", "سعر عيار 21 أصبح: $newPrice21 جنيه", 7001)
-                NotificationHelper.logNotification(this, "تغير أسعار الذهب بمصر 🇪🇬", "سعر عيار 21 أصبح: $newPrice21 جنيه")
+            if (newPrice21 > 0 && lastPrice21 != 0 && Math.abs(newPrice21 - lastPrice21) >= 5) {
+                val direction = if (newPrice21 > lastPrice21) "ارتفاع 📈" else "انخفاض 📉"
+                sendUrgentNotification("تغير أسعار الذهب 🇪🇬", "سعر عيار 21 أصبح: $newPrice21 ج.م ($direction)", 7001)
+                NotificationHelper.logNotification(this, "تغير أسعار الذهب 🇪🇬", "سعر عيار 21 أصبح: $newPrice21 ج.م ($direction)")
+                sharedPrefs.edit().putInt(KEY_LAST_PRICE, newPrice21).apply()
+            } else if (lastPrice21 == 0 && newPrice21 > 0) {
+                sharedPrefs.edit().putInt(KEY_LAST_PRICE, newPrice21).apply()
             }
-            sharedPrefs.edit().putInt(KEY_LAST_PRICE, newPrice21).apply()
         } catch (e: Exception) { }
     }
 
     private fun extractPrice21(liveData: JSONObject): Int {
         try {
             val gold = liveData.optJSONObject("gold") ?: liveData
+            
+            // محاولة جلب السعر الجاهز
             val k21 = gold.optJSONObject("21k")
             if (k21 != null) {
                 val sell = k21.opt("sell")
                 if (sell is Number) return sell.toInt()
-                if (sell is String) return sell.replace(Regex("[^0-9]"), "").toIntOrNull() ?: 0
+                // تعديل جراحي: استخدام parseToDouble لضمان التخلص من الكسور العشرية بشكل صحيح (مثل 5856.23 تصبح 5856)
+                if (sell is String) return parseToDouble(sell).toInt()
             }
-            val direct21 = gold.opt("21k")
-            if (direct21 is Number) return direct21.toInt()
+            
+            // الحساب بالمعادلة الموحدة كاحتياط لضمان الدقة
+            val ounce = parseToDouble(gold.opt("ounce"))
+            val saghaUsd = parseToDouble(gold.opt("usd_sell") ?: gold.opt("usd"))
+            if (ounce > 0 && saghaUsd > 0) {
+                val gram24 = (ounce / 31.1034768) * saghaUsd
+                // استخدام toInt للتخلص من الكسور العشرية
+                return (gram24 * 21 / 24).toInt()
+            }
         } catch (e: Exception) { }
         return 0
     }

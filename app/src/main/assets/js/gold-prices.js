@@ -1,7 +1,8 @@
 import API from './api.js';
 
 /**
- * محرك شاشة أسعار الذهب بالتفصيل - يدعم التحديث اللحظي الذكي
+ * محرك شاشة أسعار الذهب بالتفصيل - يدعم التحديث اللحظي الذكي والحسابات الموحدة
+ * تحديث جراحي: التأكد من عرض الأسعار كأرقام صحيحة بدون كسور عشرية
  */
 export async function initGoldPrices() {
     console.log("Gold Prices: Initializing...");
@@ -26,7 +27,6 @@ export async function initGoldPrices() {
         refreshUI();
     };
 
-    // دعم حدث المتصفح الموزع لزيادة الاستقرار
     window.addEventListener('firebase-refresh', refreshUI);
 }
 
@@ -36,7 +36,9 @@ function renderAllPrices(data) {
 
     priceCards.forEach(card => {
         const label = card.querySelector('.carat-txt')?.innerText || "";
-        const priceValEl = card.querySelector('.val');
+        const sellEl = card.querySelector('.sell-val');
+        const buyEl = card.querySelector('.buy-val');
+        const globalEl = card.querySelector('.global-val');
         const changeEl = card.querySelector('.chg');
 
         let targetData = null;
@@ -48,12 +50,21 @@ function renderAllPrices(data) {
         else if (label.includes('12')) targetData = data["12k"];
 
         if (targetData) {
-            if (priceValEl && targetData.sell !== undefined) {
-                // عرض السعر المحسوب ذكياً بالجنيه المصري
-                priceValEl.innerText = Number(targetData.sell).toLocaleString();
+            // تحديث سعر البيع (تقريب للرقم الصحيح - تعديل جراحي)
+            if (sellEl) sellEl.innerText = Math.round(Number(targetData.sell)).toLocaleString('ar-EG');
+
+            // تحديث سعر الشراء (تقريب للرقم الصحيح - تعديل جراحي)
+            if (buyEl) buyEl.innerText = Math.round(Number(targetData.buy)).toLocaleString('ar-EG');
+
+            // تحديث السعر العالمي (تقريب للرقم الصحيح - تعديل جراحي)
+            if (globalEl) {
+                const globalVal = Math.round(Number(targetData.global)).toLocaleString('ar-EG');
+                globalEl.innerText = `${data.bank_label || 'عالمي'}: ${globalVal}`;
             }
+
+            // تحديث التغير
             if (changeEl && targetData.change) {
-                changeEl.innerText = targetData.change;
+                changeEl.innerText = (targetData.change.startsWith('+') ? '' : '') + targetData.change;
                 changeEl.className = `chg ${targetData.negative ? 'negative' : 'positive'}`;
             }
         }

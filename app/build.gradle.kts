@@ -58,6 +58,8 @@ dependencies {
     implementation(libs.firebase.analytics)
 
     implementation(libs.androidx.webkit)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.play.services.ads)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
