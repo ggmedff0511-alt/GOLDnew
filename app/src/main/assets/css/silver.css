@@ -130,9 +130,16 @@
     width: 100%;
 }
 
-.sell-val, .buy-val {
+.sell-val {
     font-family: 'monospace', sans-serif;
     color: #fff;
+    font-weight: bold;
+}
+
+/* تعديل جراحي: جعل سعر الشراء باللون الذهبي المميز */
+.buy-val {
+    font-family: 'monospace', sans-serif;
+    color: #FFB800; /* اللون الذهبي */
     font-weight: bold;
 }
 

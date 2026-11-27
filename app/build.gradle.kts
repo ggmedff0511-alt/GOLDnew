@@ -13,8 +13,8 @@ android {
         applicationId = "com.bahnabwi.goldarrow"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 32
+        versionName = "32.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
