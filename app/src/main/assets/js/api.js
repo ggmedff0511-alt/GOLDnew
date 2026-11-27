@@ -1,5 +1,5 @@
 /**
- * محرك البيانات العالمي المتطور - سهم الذهب (النسخة 28.0.0)
+ * محرك البيانات العالمي المتطور - سهم الذهب (النسخة 28.0.2)
  * تحديث: توحيد معادلات حساب الذهب وتوزيع التغير السعري بنسب متساوية
  */
 
@@ -126,38 +126,41 @@ const API = {
     },
 
     getSilverPrices: async function() {
-        // تعديل جراحي: ضمان استقبال بيانات الفضة من الفايربيس (لوحة التحكم) بشكل لحظي
+        // فحص شاشة الفضة: استقبال سعر الأونصة من الفايربيس وحساب الجرامات آلياً (بيع وشراء)
         const s = liveData.silver || {};
         const gold = await this.getGoldPrices();
 
-        // دعم قراءة الأونصة كقيمة مباشرة أو داخل كائن لمرونة التحكم من الفايربيس
+        // 1. استقبال سعر الأونصة من الفايربيس (لوحة التحكم)
         const ounce = this.parsePrice(s.ounce || (typeof s !== 'object' ? s : 0));
-        const usd = gold.usd_sell || 0;
-        const gram999_calc = (ounce * usd) / 31.1034768;
+        const usd = gold.usd_sell || 0; // استخدام دولار الصاغة لتوحيد الحسابات
 
-        // استلام حالة التغير (صعود/هبوط/استقرار) من الفايربيس
-        const changeText = s.change || "استقرار";
-        const isNeg = !!s.negative;
+        // 2. الحساب الآلي للجرام بناءً على سعر الأونصة (المعادلة العالمية)
+        const gram999_calc = (ounce > 0 && usd > 0) ? (ounce * usd) / 31.1034768 : 0;
 
         const res = {
-            ounce: Math.round(ounce),
-            silver_pound: Math.round(gram999_calc * 8),
-            usd_sell: Math.round(usd),
-            change: changeText,
-            negative: isNeg
+            ounce: ounce,
+            usd_sell: usd,
+            change: s.change || "استقرار",
+            negative: !!s.negative
         };
 
         const ratios = { "999": 1.0, "925": 0.925, "800": 0.8 };
         Object.keys(ratios).forEach(k => {
-            // الأفضلية للقيم المباشرة من الفايربيس لكل عيار، وإلا يتم الحساب آلياً
-            let sell = this.parsePrice(s[k]?.sell || s[k]) || (gram999_calc * ratios[k]);
+            // حساب سعر البيع والشراء جراحياً لضمان الدقة من الأونصة
+            let sell = gram999_calc * ratios[k];
+            let buy = sell > 0 ? sell - 2 : 0; // فرق 2 جنيه بين البيع والشراء
+
             res[k] = {
                 sell: Math.round(sell),
-                buy: Math.round(sell - 2),
-                change: changeText,
-                negative: isNeg
+                buy: Math.round(buy),
+                change: res.change,
+                negative: res.negative
             };
         });
+
+        // جنيه الفضة (وزن 8 جرام عيار 999)
+        res.silver_pound = Math.round(res["999"].sell * 8);
+
         return res;
     },
 

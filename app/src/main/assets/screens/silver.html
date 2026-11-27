@@ -1,6 +1,8 @@
 <!-- شاشة أسعار الفضة بالتفصيل - تم تحسين التنسيق وإضافة الكارت الرئيسي -->
 <div class="home-container animate-fade-in">
-    <!-- سطر العنوان مع زر التحديث (تعديل جراحي) -->
+    <!-- فحص شاشة الفضة: جاهزة لاستقبال البيانات لحظياً من الفايربيس -->
+
+    <!-- سطر العنوان مع زر التحديث المضاف جراحياً -->
     <div class="section-title-row" style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center;">
         <div style="display: flex; align-items: center; gap: 10px;">
             <div style="width: 24px; height: 24px; background: #E5E5EA; border-radius: 6px; display: flex; align-items: center; justify-content: center;">
@@ -8,10 +10,22 @@
             </div>
             <h3 style="margin: 0; color: #E5E5EA;">أسعار الفضة بالتفصيل</h3>
         </div>
-        <!-- زر التحديث المضاف جراحياً -->
+        <!-- زر التحديث اليدوي لضمان استلام أحدث بيانات الفايربيس -->
         <button id="refresh-silver-btn" style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 11px; cursor: pointer; display: flex; align-items: center; gap: 5px; outline: none; -webkit-tap-highlight-color: transparent;">
              تحديث
         </button>
+    </div>
+
+    <!-- كارت أونصة الفضة العالمية - المحرك الأساسي للحسابات (تعديل جراحي) -->
+    <div style="background: rgba(28, 28, 30, 0.6); border-radius: 15px; padding: 12px 15px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(255, 184, 0, 0.2);">
+        <div style="display: flex; flex-direction: column;">
+            <span style="color: #8E8E93; font-size: 12px;">أونصة الفضة (عالمي)</span>
+            <span id="silver-ounce-val" style="color: #FFB800; font-size: 18px; font-weight: bold;">...</span>
+        </div>
+        <div style="text-align: left; display: flex; flex-direction: column; align-items: flex-end;">
+            <span style="color: #8E8E93; font-size: 10px;">سعر صرف الدولار (صاغة)</span>
+            <span id="silver-usd-val" style="color: #E5E5EA; font-size: 14px; font-weight: 500;">...</span>
+        </div>
     </div>
 
     <!-- الكارت الرئيسي لعيار 925 المميز -->
